@@ -210,6 +210,7 @@
         <button onclick="filterAndShowProperties('CNT')" class="hover:text-amber-300">CNT प्लॉट</button>
         <button onclick="switchView('view-calculator')" class="hover:text-amber-300">भूमि कैलकुलेटर</button>
         <button onclick="showRentalListings()" class="hover:text-amber-300">किराये की संपत्ति</button>
+        <a href="#government-services" class="hover:text-amber-300">सरकारी सेवाएँ</a>
         <button onclick="switchView('view-contact')" class="hover:text-amber-300">संपर्क</button>
       </nav>
 
@@ -237,6 +238,10 @@
     <button onclick="switchView('view-owner-auth');showOwnerTab('login')" class="block w-full text-left py-2 text-emerald-100">🏠 Owner Login / Registration</button>
     <button onclick="switchView('view-agent-auth');showAgentTab('login')" class="block w-full text-left py-2 text-emerald-100">👔 एजेंट लॉगिन / रजिस्ट्रेशन</button>
     <button onclick="switchView('view-contact')" class="block w-full text-left py-2 text-emerald-100">📞 संपर्क</button>
+    <a href="#government-services" onclick="document.getElementById('mobileMenu').classList.add('hidden')" class="block w-full text-left py-2 text-amber-300">🏛️ सरकारी सेवाएँ – सभी पोर्टल</a>
+    <a href="https://municipalservices.jharkhand.gov.in/" target="_blank" rel="noopener noreferrer" class="block w-full text-left py-2 text-amber-300">🏙️ म्युनिसिपल सेवाएँ</a>
+    <a href="https://jharsewa.jharkhand.gov.in/" target="_blank" rel="noopener noreferrer" class="block w-full text-left py-2 text-amber-300">📄 झारसेवा प्रमाणपत्र</a>
+    <a href="https://jharnibandhan.gov.in/" target="_blank" rel="noopener noreferrer" class="block w-full text-left py-2 text-amber-300">🖋️ झारनिबंधन रजिस्ट्री</a>
     <a href="https://jharbhoomi.jharkhand.gov.in/" target="_blank" rel="noopener noreferrer" class="block w-full text-left py-2 text-amber-300">🏛️ झारभूमि भूमि रिकॉर्ड</a>
     <a href="https://jharbhunaksha.jharkhand.gov.in/" target="_blank" rel="noopener noreferrer" class="block w-full text-left py-2 text-amber-300">🗺️ भू-नक्शा</a>
     <a href="https://jharbhulagan.jharkhand.gov.in/" target="_blank" rel="noopener noreferrer" class="block w-full text-left py-2 text-amber-300">🧾 ऑनलाइन लगान</a>
@@ -355,11 +360,11 @@
     </div>
   </section>
   <!-- EXTERNAL LINKS TO GOVERNMENT LAND PORTALS -->
-  <section class="max-w-7xl mx-auto px-4 py-5" aria-label="सरकारी भूमि सेवाओं के बाहरी लिंक">
+  <section id="government-services" class="max-w-7xl mx-auto px-4 py-5 scroll-mt-24" aria-label="सरकारी भूमि सेवाओं के बाहरी लिंक">
     <div class="text-center mb-4">
       <span class="text-[10px] font-black tracking-widest text-emerald-700">EXTERNAL LINKS • GOVERNMENT PORTALS</span>
-      <h2 class="text-xl sm:text-2xl font-black text-emerald-950 mt-1">सरकारी भूमि सेवाएँ – आधिकारिक पोर्टल के लिंक</h2>
-      <p class="text-xs text-slate-600 mt-1">झारखंड सरकार के संबंधित विभागों द्वारा संचालित बाहरी पोर्टल</p>
+      <h2 class="text-xl sm:text-2xl font-black text-emerald-950 mt-1">झारखंड सरकारी भूमि एवं संपत्ति सेवाएँ</h2>
+      <p class="text-xs text-slate-600 mt-1">भूमि रिकॉर्ड, होल्डिंग टैक्स, प्रमाणपत्र और रजिस्ट्री के आधिकारिक बाहरी पोर्टल</p>
     </div>
     <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
       <article class="jlb-gov-card rounded-2xl p-4 flex flex-col gap-3">
@@ -373,6 +378,18 @@
       <article class="jlb-gov-card rounded-2xl p-4 flex flex-col gap-3">
         <div class="flex items-center gap-3"><div class="jlb-gov-icon"><i class="fa-solid fa-receipt"></i></div><div><h3 class="font-black text-emerald-950">ऑनलाइन लगान</h3><p class="text-[11px] text-slate-600">बकाया देखें और लगान भुगतान</p></div></div>
         <a href="https://jharbhulagan.jharkhand.gov.in/" target="_blank" rel="noopener noreferrer" aria-label="ऑनलाइन लगान सरकारी पोर्टल नए टैब में खोलें" class="jlb-gov-button mt-auto"><i class="fa-solid fa-arrow-up-right-from-square mr-2"></i>लगान सरकारी पोर्टल खोलें</a>
+      </article>
+      <article class="jlb-gov-card rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center gap-3"><div class="jlb-gov-icon"><i class="fa-solid fa-city"></i></div><div><h3 class="font-black text-emerald-950">झारखंड म्युनिसिपल सेवाएँ</h3><p class="text-[11px] text-slate-600">होल्डिंग/प्रॉपर्टी टैक्स, असेसमेंट, वाटर चार्ज और म्युनिसिपल लाइसेंस</p></div></div>
+        <a href="https://municipalservices.jharkhand.gov.in/" target="_blank" rel="noopener noreferrer" aria-label="झारखंड म्युनिसिपल सेवाएँ आधिकारिक पोर्टल नए टैब में खोलें" class="jlb-gov-button mt-auto"><i class="fa-solid fa-arrow-up-right-from-square mr-2"></i>म्युनिसिपल पोर्टल खोलें</a>
+      </article>
+      <article class="jlb-gov-card rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center gap-3"><div class="jlb-gov-icon"><i class="fa-solid fa-file-circle-check"></i></div><div><h3 class="font-black text-emerald-950">झारसेवा – नागरिक सेवाएँ</h3><p class="text-[11px] text-slate-600">आय, जाति, आवासीय और अन्य सरकारी प्रमाणपत्र व आवेदन स्थिति</p></div></div>
+        <a href="https://jharsewa.jharkhand.gov.in/" target="_blank" rel="noopener noreferrer" aria-label="झारसेवा आधिकारिक पोर्टल नए टैब में खोलें" class="jlb-gov-button mt-auto"><i class="fa-solid fa-arrow-up-right-from-square mr-2"></i>झारसेवा पोर्टल खोलें</a>
+      </article>
+      <article class="jlb-gov-card rounded-2xl p-4 flex flex-col gap-3">
+        <div class="flex items-center gap-3"><div class="jlb-gov-icon"><i class="fa-solid fa-file-signature"></i></div><div><h3 class="font-black text-emerald-950">झारनिबंधन – रजिस्ट्री</h3><p class="text-[11px] text-slate-600">दस्तावेज निबंधन, स्टाम्प शुल्क और ई-स्टाम्प संबंधी सेवाएँ</p></div></div>
+        <a href="https://jharnibandhan.gov.in/" target="_blank" rel="noopener noreferrer" aria-label="झारनिबंधन आधिकारिक पोर्टल नए टैब में खोलें" class="jlb-gov-button mt-auto"><i class="fa-solid fa-arrow-up-right-from-square mr-2"></i>रजिस्ट्री पोर्टल खोलें</a>
       </article>
     </div>
     <div class="mt-4 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-xs leading-5 text-amber-950">
@@ -678,6 +695,7 @@
       <li>गलत, भ्रामक या फर्जी जानकारी के लिए संबंधित seller/property owner स्वयं जिम्मेदार होगा।</li>
       <li>Fraud, illegal, misleading या suspicious listing को platform suspend/remove/reject कर सकता है।</li>
       <li>Property price, availability और अन्य details समय के साथ बदल सकती हैं।</li>
+      <li>सरकारी पोर्टलों के लिंक केवल नागरिक सुविधा के लिए दिए जाते हैं; JAMINDAR LAND BAZAAR उन पोर्टलों का स्वामी, संचालक या सरकारी प्रतिनिधि नहीं है।</li>
       <li>Website का उपयोग करने वाला user इन Terms & Conditions को स्वीकार करता है।</li>
     </ol>
   </div>
@@ -707,7 +725,7 @@
       JAMINDAR LAND BAZAAR एक स्वतंत्र निजी डिजिटल प्रॉपर्टी लिस्टिंग एवं संपर्क प्लेटफॉर्म है। इसका झारखंड सरकार या किसी सरकारी विभाग से कोई आधिकारिक संबंध, साझेदारी, प्रायोजन, सरकारी मान्यता या समर्थन नहीं है।
     </div>
     <h3 class="font-black text-emerald-950">1. सरकारी पोर्टल के बाहरी लिंक</h3>
-    <p>इस वेबसाइट पर नागरिकों की सुविधा के लिए झारभूमि, भू-नक्शा और ऑनलाइन लगान सहित संबंधित सरकारी पोर्टलों के बाहरी लिंक दिए गए हैं। ये पोर्टल संबंधित सरकारी विभागों द्वारा संचालित हैं और लिंक पर क्लिक करने से वे अलग टैब में खुलते हैं। JAMINDAR LAND BAZAAR इन सरकारी पोर्टलों का स्वामी, संचालक या प्रतिनिधि नहीं है।</p>
+    <p>इस वेबसाइट पर नागरिकों की सुविधा के लिए झारभूमि, भू-नक्शा, ऑनलाइन लगान, झारखंड म्युनिसिपल सेवाएँ, झारसेवा और झारनिबंधन सहित संबंधित सरकारी पोर्टलों के बाहरी लिंक दिए गए हैं। ये पोर्टल संबंधित सरकारी विभागों द्वारा संचालित हैं और लिंक पर क्लिक करने से वे अलग टैब में खुलते हैं। JAMINDAR LAND BAZAAR इन सरकारी पोर्टलों का स्वामी, संचालक या प्रतिनिधि नहीं है।</p>
     <p>सरकारी पोर्टल पर उपलब्ध रिकॉर्ड, सेवाओं, नियमों, शुल्क, भुगतान और उनकी उपलब्धता के लिए संबंधित सरकारी विभाग जिम्मेदार है। किसी जानकारी या भुगतान की पुष्टि सीधे आधिकारिक पोर्टल अथवा संबंधित विभाग से करें।</p>
     <h3 class="font-black text-emerald-950">2. सरकारी रिकॉर्ड और लॉगिन सुरक्षा</h3>
     <p>JAMINDAR LAND BAZAAR सरकारी भूमि रिकॉर्ड जारी, बदलता, सत्यापित या प्रमाणित नहीं करता। सरकारी पोर्टल का पासवर्ड, OTP या भुगतान विवरण इस वेबसाइट पर साझा न करें। सरकारी सेवाओं के लिए केवल संबंधित आधिकारिक पोर्टल का उपयोग करें।</p>
@@ -1158,6 +1176,7 @@
     <div><h4 class="text-white font-bold mb-3">हेल्पलाइन एवं कानूनी</h4>
       <p>हुसैनाबाद (जपला), पलामू, झारखंड - 822116</p>
       <div class="mt-3 space-y-1">
+        <a href="#government-services" class="block hover:text-amber-400">Government Services – Jharkhand</a>
         <button onclick="switchView('view-terms')" class="block hover:text-amber-400">Terms & Conditions</button>
         <button onclick="switchView('view-privacy')" class="block hover:text-amber-400">Privacy Policy</button>
         <button onclick="switchView('view-disclaimer')" class="block hover:text-amber-400">Disclaimer</button>
