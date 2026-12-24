@@ -27,6 +27,14 @@ describe('Phase 16 local fixture inventory', () => {
     assert.ok(summary.fieldSummary.some(field => field.path.includes('[sensitive-field-redacted]')));
     assert.ok(!JSON.stringify(summary).includes('secret.test'));
   });
+  it('rejects collisions between unsafe and valid normalized field paths', () => {
+    assert.throws(() => summarizeRecords([
+      { 'nested.value': 'unsafe key value', nested: { value: 'ordinary value' } }
+    ]), /duplicate or colliding normalized field path/);
+    assert.throws(() => summarizeRecords([
+      { 'private.email': 'private path', private: { email: 'private field' } }
+    ]), /duplicate or colliding normalized field path/);
+  });
   it('rejects excessive record count and nesting', () => {
     assert.throws(() => summarizeRecords(Array(10001).fill({})), /record limit/);
     let nested = 'leaf';
