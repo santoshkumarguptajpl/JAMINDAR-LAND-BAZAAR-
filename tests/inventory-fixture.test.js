@@ -40,6 +40,17 @@ describe('Phase 16 local fixture inventory', () => {
     assert.equal(result.writesPerformed, 0);
     assert.equal(result.collections[0].recordCount, 1);
   });
+  it('rejects duplicate and colliding sanitized collection paths', () => {
+    assert.throws(() => inventoryFixture({ collections: [
+      { path: 'properties', records: [] }, { path: 'properties', records: [] }
+    ] }), /duplicate or colliding/);
+    assert.throws(() => inventoryFixture({ collections: [
+      { path: 'private_user!123', records: [] }, { path: 'private_user!456', records: [] }
+    ] }), /duplicate or colliding/);
+  });
+  it('rejects collection counts beyond the safety limit', () => {
+    assert.throws(() => inventoryFixture({ collections: Array(501).fill({ path: 'items', records: [] }) }), /collection limit/);
+  });
   it('rejects malformed fixture shapes', () => {
     assert.throws(() => inventoryFixture({}), /collections/);
     assert.throws(() => inventoryFixture({ collections: [{ records: [] }] }), /path required/);
