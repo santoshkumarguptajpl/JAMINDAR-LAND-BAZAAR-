@@ -2,18 +2,19 @@
 'use strict';
 
 /**
- * Phase 16 local fixture inventory only.
- * No Firebase SDK, network access, credentials, or database writes.
- * Reports field names/types and counts only; never emits record values.
+ * Phase 18 local synthetic fixture inventory.
+ * No Firebase SDK, network, credentials, or database writes.
+ * Output contains schema metadata only; never record values.
  */
 const fs = require('node:fs');
 const path = require('node:path');
 
-const SENSITIVE_FIELD = /phone|email|name|address|khata|plot|document|token|secret|password|contact|message|note|identity|owner|seller|agent|admin|uid|auth/i;
+const SENSITIVE_FIELD = /phone|email|name|address|khata|plot|document|token|secret|password|contact|message|note|identity|owner|seller|agent|admin|uid|auth|aadhaar|pan|account|bank|location|lat|long|url|link|description|comment|feedback|birth|dob/i;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_RECORDS = 10000;
 const MAX_DEPTH = 12;
 const MAX_FIELDS = 5000;
+const SAFE_PATH_SEGMENT = /^[a-z][a-z0-9_-]{0,50}$/i;
 
 function typeOf(value) {
   if (value === null) return 'null';
@@ -24,32 +25,62 @@ function typeOf(value) {
 function safeFieldName(key) {
   return SENSITIVE_FIELD.test(key) ? '[sensitive-field-redacted]' : key;
 }
+function sanitizeCollectionPath(input) {
+  if (typeof input !== 'string' || !input.trim()) throw new Error('collection path required');
+  const segments = input.split('/');
+  if (segments.length > 8 || segments.some(segment => !SAFE_PATH_SEGMENT.test(segment) || SENSITIVE_FIELD.test(segment))) {
+    return '[collection-path-redacted]';
+  }
+  return segments.join('/');
+}
 function summarizeRecords(records) {
   if (!Array.isArray(records)) throw new Error('records must be an array');
   if (records.length > MAX_RECORDS) throw new Error('record limit exceeded');
   const fieldStats = new Map();
+  const recordFieldPresence = new Map();
   let sensitiveFieldOccurrences = 0;
-  function visit(value, prefix, depth) {
+  function visit(value, prefix, depth, recordIndex) {
     if (depth > MAX_DEPTH) throw new Error('nested structure depth limit exceeded');
     if (!value || typeof value !== 'object') return;
-    const entries = Array.isArray(value) ? value.map((v, i) => [String(i), v]) : Object.entries(value);
+    const entries = Array.isArray(value) ? value.map(v => ['[]', v]) : Object.entries(value);
     for (const [key, child] of entries) {
       const sensitive = !Array.isArray(value) && SENSITIVE_FIELD.test(key);
       if (sensitive) sensitiveFieldOccurrences++;
       const visibleKey = Array.isArray(value) ? '[]' : safeFieldName(key);
       const fieldPath = prefix ? prefix + '.' + visibleKey : visibleKey;
       const statKey = fieldPath + '|' + typeOf(child);
-      const stat = fieldStats.get(statKey) || { path: fieldPath, type: typeOf(child), occurrences: 0 };
+      const stat = fieldStats.get(statKey) || { path: fieldPath, type: typeOf(child), occurrences: 0, recordsPresent: new Set() };
       stat.occurrences++;
+      stat.recordsPresent.add(recordIndex);
       fieldStats.set(statKey, stat);
       if (fieldStats.size > MAX_FIELDS) throw new Error('field summary limit exceeded');
-      if (!sensitive) visit(child, fieldPath, depth + 1);
+      if (!sensitive) visit(child, fieldPath, depth + 1, recordIndex);
     }
   }
-  for (const record of records) visit(record, '', 0);
+  records.forEach((record, index) => visit(record, '', 0, index));
+  const normalized = [...fieldStats.values()].map(stat => ({
+    path: stat.path,
+    type: stat.type,
+    occurrences: stat.occurrences,
+    recordsPresent: stat.recordsPresent.size,
+    recordsMissing: records.length - stat.recordsPresent.size
+  })).sort((a, b) => a.path.localeCompare(b.path) || a.type.localeCompare(b.type));
+  const byPath = new Map();
+  for (const item of normalized) {
+    const variants = byPath.get(item.path) || new Set();
+    variants.add(item.type);
+    byPath.set(item.path, variants);
+  }
+  const schemaVariantPaths = [...byPath.entries()].filter(([, types]) => types.size > 1).map(([fieldPath, types]) => ({
+    path: fieldPath,
+    types: [...types].sort()
+  }));
+  const nullFieldCount = normalized.filter(item => item.type === 'null').length;
   return {
     recordCount: records.length,
-    fieldSummary: [...fieldStats.values()].sort((a, b) => a.path.localeCompare(b.path) || a.type.localeCompare(b.type)),
+    fieldSummary: normalized,
+    schemaVariantPaths,
+    nullFieldCount,
     sensitiveFieldOccurrences,
     recordValuesIncluded: false
   };
@@ -58,8 +89,8 @@ function inventoryFixture(fixture) {
   if (!fixture || typeof fixture !== 'object' || Array.isArray(fixture)) throw new Error('fixture must be an object');
   if (!Array.isArray(fixture.collections)) throw new Error('fixture.collections must be an array');
   const collections = fixture.collections.map(collection => {
-    if (!collection || typeof collection.path !== 'string' || !collection.path.trim()) throw new Error('collection path required');
-    return { path: collection.path, ...summarizeRecords(collection.records) };
+    if (!collection || typeof collection !== 'object') throw new Error('invalid collection entry');
+    return { path: sanitizeCollectionPath(collection.path), ...summarizeRecords(collection.records) };
   });
   return { mode: 'LOCAL_FIXTURE_INVENTORY_ONLY', remoteConnection: false, writesPerformed: 0, collections };
 }
@@ -75,5 +106,5 @@ function main() {
   try { console.log(JSON.stringify(inventoryFixture(fixture), null, 2)); }
   catch (error) { console.error('Inventory rejected:', error.message); process.exitCode = 2; }
 }
-module.exports = { typeOf, safeFieldName, summarizeRecords, inventoryFixture };
+module.exports = { typeOf, safeFieldName, sanitizeCollectionPath, summarizeRecords, inventoryFixture };
 if (require.main === module) main();
