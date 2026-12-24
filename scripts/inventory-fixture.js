@@ -39,6 +39,9 @@ function sanitizeCollectionPath(input) {
 function summarizeRecords(records) {
   if (!Array.isArray(records)) throw new Error('records must be an array');
   if (records.length > MAX_RECORDS) throw new Error('record limit exceeded');
+  if (records.some(record => !record || typeof record !== 'object' || Array.isArray(record))) {
+    throw new Error('each record must be a plain object');
+  }
   const fieldStats = new Map();
   const recordFieldPresence = new Map();
   const normalizedPathOwners = new Map();
