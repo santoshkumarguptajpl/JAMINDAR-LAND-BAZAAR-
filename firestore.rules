@@ -143,8 +143,28 @@ service cloud.firestore {
 
     match /owners/{uid} {
       allow read: if self(uid) || activeAdmin();
-      // Registration/activation schema not fully confirmed. Fail closed for now.
-      allow write: if activeAdmin();
+      // Self-registration creates only a pending, inactive Owner profile.
+      // Activation and all subsequent profile changes remain Admin-only.
+      allow create: if self(uid)
+        && exactKeys(request.resource.data,
+          ['uid', 'name', 'phone', 'email', 'role', 'active', 'status',
+           'emailVerified', 'createdAt', 'updatedAt'],
+          ['uid', 'name', 'phone', 'email', 'role', 'active', 'status',
+           'emailVerified', 'createdAt', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 100
+        && validPhone(request.resource.data.phone)
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.role == 'owner'
+        && request.resource.data.active == false
+        && request.resource.data.status == 'pending'
+        && request.resource.data.emailVerified == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update, delete: if activeAdmin();
     }
 
     match /agents/{uid} {
