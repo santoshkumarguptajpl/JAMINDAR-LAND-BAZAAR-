@@ -171,12 +171,24 @@ service cloud.firestore {
       allow read: if self(uid) || activeAdmin();
       // Self-registration only as pending/inactive agent; no self-approval.
       allow create: if self(uid)
-        && request.resource.data.keys().hasAll(['uid', 'role', 'active', 'status', 'emailVerified'])
+        && exactKeys(request.resource.data,
+          ['uid', 'name', 'phone', 'email', 'role', 'active', 'status',
+           'emailVerified', 'createdAt', 'updatedAt'],
+          ['uid', 'name', 'phone', 'email', 'role', 'active', 'status',
+           'emailVerified', 'createdAt', 'updatedAt'])
         && request.resource.data.uid == uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 100
+        && validPhone(request.resource.data.phone)
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
         && request.resource.data.role == 'agent'
         && request.resource.data.active == false
         && request.resource.data.status == 'pending'
-        && request.resource.data.emailVerified == false;
+        && request.resource.data.emailVerified == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
       // Admin approval/update only.
       allow update, delete: if activeAdmin();
     }
