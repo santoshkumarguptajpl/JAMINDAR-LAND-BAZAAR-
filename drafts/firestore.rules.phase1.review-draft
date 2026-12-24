@@ -1,0 +1,136 @@
+/*
+ * JAMINDAR LAND BAZAAR — Firestore Security Rules Phase 1
+ * REVIEW / STAGING DRAFT ONLY — DO NOT PUBLISH TO PRODUCTION YET.
+ *
+ * This draft deliberately denies unverified Owner/Agent listing writes.
+ * It is a safe starting baseline, not a fully workflow-compatible release.
+ * Admin identity uses admins/{uid}.active, provisioned only by trusted operator.
+ * Test with Firebase Emulator and reconcile full deployed rules + legacy schema first.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function isSelf(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function isActiveAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+    }
+
+    function hasValidReviewPayload() {
+      return request.resource.data.keys().hasOnly([
+          'name', 'rating', 'comment', 'status', 'createdAt', 'language'
+        ])
+        && request.resource.data.keys().hasAll([
+          'name', 'rating', 'comment', 'status', 'createdAt', 'language'
+        ])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() >= 3
+        && request.resource.data.comment.size() <= 1000
+        && request.resource.data.status == 'pending'
+        && request.resource.data.language in ['hi', 'en']
+        && request.resource.data.createdAt == request.time;
+    }
+
+    // Admin records must be provisioned outside the public client.
+    match /admins/{uid} {
+      allow read: if isSelf(uid) || isActiveAdmin();
+      allow create, update, delete: if false;
+    }
+
+    // Private user/owner profile: self-access only, no client role promotion.
+    match /users/{uid} {
+      allow read: if isSelf(uid) || isActiveAdmin();
+      allow create: if isSelf(uid)
+        && request.resource.data.keys().hasOnly([
+          'uid', 'name', 'phone', 'email', 'createdAt', 'updatedAt'
+        ])
+        && request.resource.data.uid == uid;
+      allow update: if isSelf(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'phone', 'email', 'updatedAt']);
+      allow delete: if isActiveAdmin();
+    }
+
+    match /owners/{uid} {
+      allow read: if isSelf(uid) || isActiveAdmin();
+      // Registration fields vary and active/approval semantics need confirmation.
+      // Keep writes blocked until exact schema is verified.
+      allow create, update, delete: if isActiveAdmin();
+    }
+
+    match /agents/{uid} {
+      allow read: if isSelf(uid) || isActiveAdmin();
+      // Agent approval/activation is Admin-only; exact registration schema pending.
+      allow create: if isSelf(uid)
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'agent'
+        && request.resource.data.active == false
+        && request.resource.data.status == 'pending'
+        && request.resource.data.emailVerified == false;
+      allow update, delete: if isActiveAdmin();
+    }
+
+    // Public reads only for approved listings.
+    // Document-level reads mean seller contact/documents must not remain in public docs.
+    match /properties/{propertyId} {
+      allow read: if resource.data.status == 'approved' || isActiveAdmin();
+      // Owner/Agent payload and edit allowlists need complete schema verification.
+      allow create, update: if isActiveAdmin();
+      // Owner and Agent are explicitly denied deletion.
+      allow delete: if isActiveAdmin();
+    }
+
+    match /rentals/{rentalId} {
+      allow read: if resource.data.status == 'approved' || isActiveAdmin();
+      // Exact rental owner/agent payload is not yet fully verified.
+      allow create, update, delete: if isActiveAdmin();
+    }
+
+    // Public can submit a validated review, but cannot read private/pending reviews.
+    match /siteReviews/{reviewId} {
+      allow read: if resource.data.status == 'approved' || isActiveAdmin();
+      allow create: if hasValidReviewPayload();
+      allow update, delete: if isActiveAdmin();
+    }
+
+    // Enquiries contain customer PII. Public create only; no public read/update/delete.
+    match /propertyEnquiries/{enquiryId} {
+      allow create: if request.resource.data.keys().hasOnly([
+          'customerName', 'customerPhone', 'customerEmail', 'message',
+          'propertyId', 'propertyTitle', 'propertyLocation', 'propertyKhata',
+          'propertyPlot', 'sellerName', 'sellerPhone', 'status', 'source',
+          'consent', 'createdAt'
+        ])
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() >= 2
+        && request.resource.data.customerName.size() <= 80
+        && request.resource.data.customerPhone is string
+        && request.resource.data.customerPhone.matches('^[0-9]{10}$')
+        && request.resource.data.status == 'new'
+        && request.resource.data.consent == true
+        && request.resource.data.createdAt == request.time;
+      allow read, update, delete: if isActiveAdmin();
+    }
+
+    // Deny all unspecified collections and operations.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
