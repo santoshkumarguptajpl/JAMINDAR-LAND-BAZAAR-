@@ -52,6 +52,7 @@ function summarizeRecords(records) {
     const entries = Array.isArray(value) ? value.map(v => ['[]', v]) : Object.entries(value);
     for (const [key, child] of entries) {
       const sensitive = !Array.isArray(value) && SENSITIVE_FIELD.test(key);
+      const unsafe = !Array.isArray(value) && !SAFE_PATH_SEGMENT.test(key);
       if (sensitive) sensitiveFieldOccurrences++;
       const visibleKey = Array.isArray(value) ? '[]' : safeFieldName(key);
       const fieldPath = prefix ? prefix + '.' + visibleKey : visibleKey;
@@ -71,7 +72,9 @@ function summarizeRecords(records) {
       stat.recordsPresent.add(recordIndex);
       fieldStats.set(statKey, stat);
       if (fieldStats.size > MAX_FIELDS) throw new Error('field summary limit exceeded');
-      if (!sensitive) visit(child, fieldPath, depth + 1, recordIndex);
+      // Stop at sensitive or unsafe parent keys: their nested shape may itself
+      // disclose private schema or data aliases even when values are omitted.
+      if (!sensitive && !unsafe) visit(child, fieldPath, depth + 1, recordIndex);
     }
   }
   records.forEach((record, index) => visit(record, '', 0, index));
