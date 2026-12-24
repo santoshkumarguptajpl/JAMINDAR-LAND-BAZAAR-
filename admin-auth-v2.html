@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Jamindar Land Bazaar | Admin Auth Preview</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+</head>
+<body class="bg-slate-100 min-h-screen text-slate-800">
+<header class="bg-slate-900 text-white p-4"><div class="max-w-5xl mx-auto flex justify-between"><b>JAMINDAR LAND BAZAAR · Admin Preview</b><a href="index.html" class="text-amber-300">Home</a></div></header>
+<main class="max-w-5xl mx-auto p-4 md:p-8 space-y-5">
+<section class="bg-white rounded-xl shadow p-6">
+<h1 class="text-2xl font-bold">सुरक्षित Admin Login</h1>
+<p class="text-sm bg-amber-50 border border-amber-200 rounded p-3 mt-3">Preview only. Admin signup उपलब्ध नहीं है। Firebase Console/Admin SDK से अधिकृत Admin account और admins/{UID} active=true profile पहले से बनाना होगा।</p>
+<form id="loginForm" class="grid md:grid-cols-3 gap-3 mt-4">
+<input id="email" type="email" required autocomplete="username" placeholder="Admin email" class="border rounded p-3">
+<input id="password" type="password" required autocomplete="current-password" placeholder="Password" class="border rounded p-3">
+<button id="loginBtn" class="rounded bg-slate-900 text-white p-3 font-semibold">Secure Login</button>
+</form>
+<div class="flex gap-3 mt-3"><button id="logoutBtn" class="hidden rounded bg-red-600 text-white px-4 py-2" type="button">Logout</button><button id="refreshBtn" class="hidden rounded bg-emerald-700 text-white px-4 py-2" type="button">Pending Agents Refresh</button></div>
+<div id="status" role="status" aria-live="polite" class="mt-4 p-3 rounded bg-slate-50 break-words">केवल अधिकृत और email-verified Admin लॉगिन कर सकता है।</div>
+</section>
+<section id="panel" class="hidden bg-white rounded-xl shadow p-6">
+<h2 class="text-xl font-bold">Pending Agent Approval</h2>
+<p class="text-sm text-slate-500 mt-1">Approve करने पर active=true और status=approved होगा। Reject करने पर अकाउंट inactive रहेगा।</p>
+<div id="agents" class="mt-4 space-y-3"><p>लोड हो रहा है…</p></div>
+</section>
+</main>
+<script>
+const firebaseConfig={apiKey:"AIzaSyDlgpoDePEXHgJcvcAU0aBakVexwGTAqYA",authDomain:"jamindar-land-bazaar.firebaseapp.com",projectId:"jamindar-land-bazaar",storageBucket:"jamindar-land-bazaar.firebasestorage.app",messagingSenderId:"608702998809",appId:"1:608702998809:web:6a25f6b8d177e31ba27d88",measurementId:"G-4WSSGYP88Q"};
+firebase.initializeApp(firebaseConfig);const auth=firebase.auth(),db=firebase.firestore();
+const statusEl=document.getElementById("status"),panel=document.getElementById("panel"),agentsEl=document.getElementById("agents");
+function say(msg,err=false){statusEl.textContent=msg;statusEl.className="mt-4 p-3 rounded break-words "+(err?"bg-red-50 text-red-800":"bg-emerald-50 text-emerald-900");}
+async function checkAdmin(user){await user.reload();if(!user.emailVerified)throw new Error("Admin ईमेल verify होना जरूरी है।");const s=await db.collection("admins").doc(user.uid).get();if(!s.exists||s.data().active!==true){await auth.signOut();throw new Error("यह UID अधिकृत Admin नहीं है। admins/{UID} में trusted Admin द्वारा active=true आवश्यक है।");}panel.classList.remove("hidden");document.getElementById("logoutBtn").classList.remove("hidden");document.getElementById("refreshBtn").classList.remove("hidden");say("Admin Auth सफल। Pending agents लोड कर रहे हैं…");await loadAgents();}
+document.getElementById("loginForm").addEventListener("submit",async e=>{e.preventDefault();const b=document.getElementById("loginBtn");b.disabled=true;try{const c=await auth.signInWithEmailAndPassword(document.getElementById("email").value.trim().toLowerCase(),document.getElementById("password").value);await checkAdmin(c.user);}catch(err){say(err.message||"Login विफल",true);}finally{b.disabled=false;}});
+async function loadAgents(){agentsEl.textContent="डेटा लोड हो रहा है…";try{const snap=await db.collection("agents").where("status","==","pending").get();if(snap.empty){agentsEl.textContent="कोई Pending Agent नहीं है।";return;}agentsEl.innerHTML="";snap.forEach(doc=>{const d=doc.data(),card=document.createElement("div");card.className="border rounded-lg p-4 flex flex-col md:flex-row md:items-center justify-between gap-3";const info=document.createElement("div");info.textContent=(d.name||"नाम नहीं")+"
+"+(d.email||"")+" · "+(d.phone||"")+" · UID: "+doc.id;info.style.whiteSpace="pre-line";const actions=document.createElement("div");actions.className="flex gap-2";for(const [label,state,active,color] of [["Approve","approved",true,"bg-emerald-700"],["Reject","rejected",false,"bg-red-600"]]){const btn=document.createElement("button");btn.textContent=label;btn.className=color+" text-white px-3 py-2 rounded";btn.onclick=async()=>{if(!confirm("इस एजेंट को "+state+" करें?"))return;btn.disabled=true;try{await db.collection("agents").doc(doc.id).update({status:state,active:active,approvedBy:auth.currentUser.uid,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});say("Agent "+state+" किया गया।");await loadAgents();}catch(err){say(err.message,true);btn.disabled=false;}};actions.appendChild(btn);}card.append(info,actions);agentsEl.appendChild(card);});}catch(err){agentsEl.textContent="लोड नहीं हुआ: "+err.message;say("Firestore access/query error. Rules और admin profile जाँचें।",true);}}
+document.getElementById("refreshBtn").onclick=loadAgents;document.getElementById("logoutBtn").onclick=async()=>{await auth.signOut();panel.classList.add("hidden");say("Logout हो गया।");};
+auth.onAuthStateChanged(async user=>{if(!user)return;try{await checkAdmin(user);}catch(err){say(err.message,true);}});
+</script>
+</body></html>
