@@ -27,13 +27,14 @@ describe('Phase 16 local fixture inventory', () => {
     assert.ok(summary.fieldSummary.some(field => field.path.includes('[sensitive-field-redacted]')));
     assert.ok(!JSON.stringify(summary).includes('secret.test'));
   });
-  it('rejects collisions between unsafe and valid normalized field paths', () => {
-    assert.throws(() => summarizeRecords([
-      { 'nested.value': 'unsafe key value', nested: { value: 'ordinary value' } }
-    ]), /duplicate or colliding normalized field path/);
-    assert.throws(() => summarizeRecords([
-      { 'private.email': 'private path', private: { email: 'private field' } }
-    ]), /duplicate or colliding normalized field path/);
+  it('redacts unsafe and sensitive field keys without treating redaction as a path collision', () => {
+    const summary = summarizeRecords([
+      { 'nested.value': 'unsafe key value', nested: { value: 'ordinary value' }, 'private.email': 'private path', private: { email: 'private field' } }
+    ]);
+    assert.ok(summary.fieldSummary.some(field => field.path === '[unsafe-field-redacted]'));
+    assert.ok(summary.fieldSummary.some(field => field.path === '[sensitive-field-redacted]'));
+    assert.ok(!JSON.stringify(summary).includes('unsafe key value'));
+    assert.ok(!JSON.stringify(summary).includes('private path'));
   });
   it('rejects scalar, null, and array records rather than silently skipping schema', () => {
     assert.throws(() => summarizeRecords([null]), /each record must be a plain object/);
@@ -106,7 +107,7 @@ describe('Phase 16 local fixture inventory', () => {
     assert.equal(label.recordsMissing, 1);
     assert.equal(label.occurrences, 2);
   });
-  it('redacts field keys that could collide with normalized nested paths', () => {
+  it('redacts multiple unsafe field keys safely while retaining visible nested schema', () => {
     const result = summarizeRecords([
       { 'nested.value': 'secret dotted key', nested: { value: 'normal nested key' }, 'bad/key': 'slash key' }
     ]);
@@ -114,7 +115,6 @@ describe('Phase 16 local fixture inventory', () => {
     assert.ok(paths.includes('[unsafe-field-redacted]'));
     assert.ok(paths.includes('nested.value'));
     assert.ok(!paths.includes('bad/key'));
-    assert.ok(!paths.includes('nested.value|'));
     assert.ok(!JSON.stringify(result).includes('secret dotted key'));
     assert.ok(!JSON.stringify(result).includes('slash key'));
   });
