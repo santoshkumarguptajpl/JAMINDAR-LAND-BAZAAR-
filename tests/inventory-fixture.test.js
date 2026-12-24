@@ -1,5 +1,5 @@
 const assert = require('node:assert/strict');
-const { summarizeRecords, inventoryFixture, safeFieldName } = require('../scripts/inventory-fixture');
+const { summarizeRecords, inventoryFixture, safeFieldName, sanitizeCollectionPath } = require('../scripts/inventory-fixture');
 
 describe('Phase 16 local fixture inventory', () => {
   it('summarizes schema types and counts without record values', () => {
@@ -41,3 +41,26 @@ describe('Phase 16 local fixture inventory', () => {
     assert.throws(() => inventoryFixture({ collections: [{ records: [] }] }), /path required/);
   });
 });
+
+  it('redacts unsafe collection paths', () => {
+    const result = inventoryFixture({ collections: [{ path: 'users/private@example.test', records: [] }] });
+    assert.equal(result.collections[0].path, '[collection-path-redacted]');
+  });
+  it('normalizes nested arrays and reports missing/null/type variants', () => {
+    const result = summarizeRecords([
+      { tags: ['one', 'two'], amount: 10, optional: null },
+      { tags: ['three'], amount: 'ten' }
+    ]);
+    assert.ok(result.fieldSummary.some(field => field.path === 'tags.[]'));
+    assert.ok(result.fieldSummary.some(field => field.path === 'optional' && field.recordsMissing === 1));
+    assert.ok(result.fieldSummary.some(field => field.path === 'amount' && field.recordsMissing === 0));
+    assert.ok(result.schemaVariantPaths.some(field => field.path === 'amount' && field.types.includes('number') && field.types.includes('string')));
+    assert.equal(result.nullFieldCount, 1);
+  });
+  it('rejects unsafe or overly long collection path segments without echoing them', () => {
+    const secret = 'private_user_98765';
+    const result = inventoryFixture({ collections: [{ path: 'properties/' + secret, records: [] }] });
+    assert.equal(result.collections[0].path, '[collection-path-redacted]');
+    assert.ok(!JSON.stringify(result).includes(secret));
+    assert.equal(sanitizeCollectionPath('valid_collection/sub_items'), 'valid_collection/sub_items');
+  });
