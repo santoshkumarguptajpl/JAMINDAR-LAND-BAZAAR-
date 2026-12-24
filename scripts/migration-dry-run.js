@@ -92,6 +92,6 @@ function main() {
   console.log(JSON.stringify({ mode: 'LOCAL_FIXTURE_DRY_RUN_ONLY', firebaseConnected: false, writesPerformed: 0, inputRecordCount: results.length, dryRunReadyCount: ready, manualReviewCount: results.length - ready, results }, null, 2));
   if (results.some(result => result.outcome !== 'dry-run-ready')) process.exitCode = 1;
 }
-if (require.main === module) main();
+
 module.exports = { mapRecord, mapRecords, PROPERTY_PUBLIC, RENTAL_PUBLIC, validValue };
-}
+if (require.main === module) main();
