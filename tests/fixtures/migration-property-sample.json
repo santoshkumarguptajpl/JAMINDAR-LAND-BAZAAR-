@@ -1,0 +1,23 @@
+{
+  "kind": "property",
+  "records": [
+    {
+      "propertyId": "fixture-safe-001",
+      "title": "Sample verified plot",
+      "description": "Local test record only",
+      "district": "Palamu",
+      "areaVal": 1200,
+      "areaUnit": "sqft",
+      "priceVal": 500000,
+      "images": [],
+      "status": "approved",
+      "sellerPhone": "DO_NOT_PRINT_OR_USE",
+      "documents": ["private-document-placeholder"],
+      "legacyExtra": "needs schema review"
+    },
+    {
+      "title": "Invalid record without ID",
+      "priceVal": "not-a-number"
+    }
+  ]
+}
