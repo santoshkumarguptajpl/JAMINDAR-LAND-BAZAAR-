@@ -66,19 +66,43 @@ function summarizeRecords(records) {
     recordsMissing: records.length - stat.recordsPresent.size
   })).sort((a, b) => a.path.localeCompare(b.path) || a.type.localeCompare(b.type));
   const byPath = new Map();
-  for (const item of normalized) {
-    const variants = byPath.get(item.path) || new Set();
-    variants.add(item.type);
-    byPath.set(item.path, variants);
+  for (const stat of fieldStats.values()) {
+    const logical = byPath.get(stat.path) || {
+      path: stat.path,
+      recordsPresentSet: new Set(),
+      nullRecordsSet: new Set(),
+      typeDistribution: new Map(),
+      occurrences: 0
+    };
+    for (const index of stat.recordsPresent) logical.recordsPresentSet.add(index);
+    if (stat.type === 'null') {
+      for (const index of stat.recordsPresent) logical.nullRecordsSet.add(index);
+    }
+    logical.typeDistribution.set(stat.type, {
+      type: stat.type,
+      occurrences: stat.occurrences,
+      recordsPresent: stat.recordsPresent.size
+    });
+    logical.occurrences += stat.occurrences;
+    byPath.set(stat.path, logical);
   }
-  const schemaVariantPaths = [...byPath.entries()].filter(([, types]) => types.size > 1).map(([fieldPath, types]) => ({
-    path: fieldPath,
-    types: [...types].sort()
+  const logicalFieldSummary = [...byPath.values()].map(logical => ({
+    path: logical.path,
+    occurrences: logical.occurrences,
+    recordsPresent: logical.recordsPresentSet.size,
+    recordsMissing: records.length - logical.recordsPresentSet.size,
+    nullRecords: logical.nullRecordsSet.size,
+    typeDistribution: [...logical.typeDistribution.values()].sort((a, b) => a.type.localeCompare(b.type))
+  })).sort((a, b) => a.path.localeCompare(b.path));
+  const schemaVariantPaths = logicalFieldSummary.filter(field => field.typeDistribution.length > 1).map(field => ({
+    path: field.path,
+    types: field.typeDistribution.map(item => item.type)
   }));
   const nullFieldCount = normalized.filter(item => item.type === 'null').length;
   return {
     recordCount: records.length,
     fieldSummary: normalized,
+    logicalFieldSummary,
     schemaVariantPaths,
     nullFieldCount,
     sensitiveFieldOccurrences,
