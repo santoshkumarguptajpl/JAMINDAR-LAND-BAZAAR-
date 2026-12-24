@@ -35,6 +35,11 @@ describe('Phase 16 local fixture inventory', () => {
       { 'private.email': 'private path', private: { email: 'private field' } }
     ]), /duplicate or colliding normalized field path/);
   });
+  it('rejects scalar, null, and array records rather than silently skipping schema', () => {
+    assert.throws(() => summarizeRecords([null]), /each record must be a plain object/);
+    assert.throws(() => summarizeRecords(['string record']), /each record must be a plain object/);
+    assert.throws(() => summarizeRecords([[{ title: 'nested array record' }]]), /each record must be a plain object/);
+  });
   it('rejects excessive record count and nesting', () => {
     assert.throws(() => summarizeRecords(Array(10001).fill({})), /record limit/);
     let nested = 'leaf';
