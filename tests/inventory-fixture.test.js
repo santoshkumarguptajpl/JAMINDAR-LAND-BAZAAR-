@@ -51,6 +51,14 @@ describe('Phase 16 local fixture inventory', () => {
     assert.ok(!JSON.stringify(summary).includes('ARRAY_PRIVATE_EMAIL'));
     assert.ok(!JSON.stringify(summary).includes('ARRAY_PRIVATE_PHONE'));
   });
+  it('does not traverse nested schema below unsafe field keys', () => {
+    const summary = summarizeRecords([{ 'odd.key': { hiddenEmail: 'UNSAFE_NESTED_EMAIL', internalField: 'UNSAFE_NESTED_FIELD' }, publicField: 'ok' }]);
+    assert.ok(summary.fieldSummary.some(field => field.path === '[unsafe-field-redacted]' && field.type === 'object'));
+    assert.ok(!summary.fieldSummary.some(field => field.path.includes('hiddenEmail') || field.path.includes('internalField')));
+    assert.ok(!JSON.stringify(summary).includes('UNSAFE_NESTED_EMAIL'));
+    assert.ok(!JSON.stringify(summary).includes('UNSAFE_NESTED_FIELD'));
+    assert.ok(summary.fieldSummary.some(field => field.path === 'publicField'));
+  });
   it('rejects scalar, null, and array records rather than silently skipping schema', () => {
     assert.throws(() => summarizeRecords([null]), /each record must be a plain object/);
     assert.throws(() => summarizeRecords(['string record']), /each record must be a plain object/);
