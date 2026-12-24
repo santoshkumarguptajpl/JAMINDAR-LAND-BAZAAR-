@@ -82,6 +82,18 @@ describe('Phase 16 local fixture inventory', () => {
     assert.equal(label.recordsMissing, 1);
     assert.equal(label.occurrences, 2);
   });
+  it('redacts field keys that could collide with normalized nested paths', () => {
+    const result = summarizeRecords([
+      { 'nested.value': 'secret dotted key', nested: { value: 'normal nested key' }, 'bad/key': 'slash key' }
+    ]);
+    const paths = result.logicalFieldSummary.map(field => field.path);
+    assert.ok(paths.includes('[unsafe-field-redacted]'));
+    assert.ok(paths.includes('nested.value'));
+    assert.ok(!paths.includes('bad/key'));
+    assert.ok(!paths.includes('nested.value|'));
+    assert.ok(!JSON.stringify(result).includes('secret dotted key'));
+    assert.ok(!JSON.stringify(result).includes('slash key'));
+  });
   it('rejects unsafe or overly long collection path segments without echoing them', () => {
     const secret = 'private_user!98765';
     const result = inventoryFixture({ collections: [{ path: 'properties/' + secret, records: [] }] });
