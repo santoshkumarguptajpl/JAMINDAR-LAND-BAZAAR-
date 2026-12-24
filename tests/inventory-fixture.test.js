@@ -1,4 +1,8 @@
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
+const { spawnSync } = require('node:child_process');
 const { summarizeRecords, inventoryFixture, safeFieldName, sanitizeCollectionPath } = require('../scripts/inventory-fixture');
 
 describe('Phase 16 local fixture inventory', () => {
@@ -40,8 +44,6 @@ describe('Phase 16 local fixture inventory', () => {
     assert.throws(() => inventoryFixture({}), /collections/);
     assert.throws(() => inventoryFixture({ collections: [{ records: [] }] }), /path required/);
   });
-});
-
   it('redacts unsafe collection paths', () => {
     const result = inventoryFixture({ collections: [{ path: 'users/private@example.test', records: [] }] });
     assert.equal(result.collections[0].path, '[collection-path-redacted]');
@@ -57,6 +59,29 @@ describe('Phase 16 local fixture inventory', () => {
     assert.ok(result.schemaVariantPaths.some(field => field.path === 'amount' && field.types.includes('number') && field.types.includes('string')));
     assert.equal(result.nullFieldCount, 1);
   });
+  it('reports logical field presence across type variants without false missing counts', () => {
+    const result = summarizeRecords([
+      { amount: 10, maybe: null },
+      { amount: 'ten', maybe: 'present' },
+      { amount: true }
+    ]);
+    const amount = result.logicalFieldSummary.find(field => field.path === 'amount');
+    assert.equal(amount.recordsPresent, 3);
+    assert.equal(amount.recordsMissing, 0);
+    assert.deepEqual(amount.typeDistribution.map(item => item.type), ['boolean', 'number', 'string']);
+    const maybe = result.logicalFieldSummary.find(field => field.path === 'maybe');
+    assert.equal(maybe.recordsPresent, 2);
+    assert.equal(maybe.recordsMissing, 1);
+    assert.equal(maybe.nullRecords, 1);
+    assert.deepEqual(maybe.typeDistribution.map(item => item.type), ['null', 'string']);
+  });
+  it('counts logical field presence once per record despite nested array repeats', () => {
+    const result = summarizeRecords([{ tags: [{ label: 'a' }, { label: 'b' }] }, { tags: [] }]);
+    const label = result.logicalFieldSummary.find(field => field.path === 'tags.[].label');
+    assert.equal(label.recordsPresent, 1);
+    assert.equal(label.recordsMissing, 1);
+    assert.equal(label.occurrences, 2);
+  });
   it('rejects unsafe or overly long collection path segments without echoing them', () => {
     const secret = 'private_user_98765';
     const result = inventoryFixture({ collections: [{ path: 'properties/' + secret, records: [] }] });
@@ -64,3 +89,20 @@ describe('Phase 16 local fixture inventory', () => {
     assert.ok(!JSON.stringify(result).includes(secret));
     assert.equal(sanitizeCollectionPath('valid_collection/sub_items'), 'valid_collection/sub_items');
   });
+  it('CLI output does not disclose synthetic values or unsafe collection path text', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inventory-privacy-'));
+    const fixturePath = path.join(dir, 'fixture.json');
+    const secretValue = 'CLI_SECRET_VALUE_84921';
+    const secretPath = 'private_user_84921';
+    fs.writeFileSync(fixturePath, JSON.stringify({
+      collections: [{ path: 'users/' + secretPath, records: [{ title: secretValue, phone: '5550001234' }] }]
+    }));
+    const run = spawnSync(process.execPath, [path.join(__dirname, '../scripts/inventory-fixture.js'), fixturePath], { encoding: 'utf8' });
+    fs.rmSync(dir, { recursive: true, force: true });
+    assert.equal(run.status, 0, run.stderr);
+    assert.ok(run.stdout.includes('[collection-path-redacted]'));
+    assert.ok(!run.stdout.includes(secretValue));
+    assert.ok(!run.stdout.includes(secretPath));
+    assert.ok(!run.stdout.includes('5550001234'));
+  });
+});
