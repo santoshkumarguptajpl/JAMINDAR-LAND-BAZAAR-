@@ -36,6 +36,21 @@ describe('Phase 16 local fixture inventory', () => {
     assert.ok(!JSON.stringify(summary).includes('unsafe key value'));
     assert.ok(!JSON.stringify(summary).includes('private path'));
   });
+  it('does not traverse or reveal nested contents under a sensitive object key', () => {
+    const summary = summarizeRecords([{ privateDocument: { ownerName: 'NESTED_PRIVATE_NAME', internalCode: 'NESTED_PRIVATE_CODE' }, publicTitle: 'Public' }]);
+    assert.ok(summary.fieldSummary.some(field => field.path === '[sensitive-field-redacted]' && field.type === 'object'));
+    assert.ok(!summary.fieldSummary.some(field => field.path.includes('ownerName') || field.path.includes('internalCode')));
+    assert.ok(!JSON.stringify(summary).includes('NESTED_PRIVATE_NAME'));
+    assert.ok(!JSON.stringify(summary).includes('NESTED_PRIVATE_CODE'));
+    assert.ok(summary.fieldSummary.some(field => field.path === 'publicTitle'));
+  });
+  it('redacts sensitive keys inside arrays of objects without leaking nested values', () => {
+    const summary = summarizeRecords([{ entries: [{ email: 'ARRAY_PRIVATE_EMAIL', status: 'active' }, { phone: 'ARRAY_PRIVATE_PHONE', status: 'pending' }] }]);
+    assert.ok(summary.fieldSummary.some(field => field.path === 'entries.[].[sensitive-field-redacted]'));
+    assert.ok(summary.fieldSummary.some(field => field.path === 'entries.[].status'));
+    assert.ok(!JSON.stringify(summary).includes('ARRAY_PRIVATE_EMAIL'));
+    assert.ok(!JSON.stringify(summary).includes('ARRAY_PRIVATE_PHONE'));
+  });
   it('rejects scalar, null, and array records rather than silently skipping schema', () => {
     assert.throws(() => summarizeRecords([null]), /each record must be a plain object/);
     assert.throws(() => summarizeRecords(['string record']), /each record must be a plain object/);
