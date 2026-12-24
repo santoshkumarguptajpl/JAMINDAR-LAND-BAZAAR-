@@ -38,3 +38,6 @@ jobs:
 
       - name: Run isolated Phase 2 proposal tests
         run: npm run test:phase2-proposal
+
+      - name: Run Phase 9 local migration mapper unit tests
+        run: npm run test:migration-dry-run
