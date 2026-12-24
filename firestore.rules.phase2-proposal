@@ -93,7 +93,7 @@ service cloud.firestore {
 
     // Keep admin provisioning out-of-band.
     match /admins/{uid} {
-      allow read: if (signedIn() && request.auth.uid == uid || activeAdmin();
+      allow read: if ( (signedIn() && request.auth.uid == uid) || activeAdmin() );
       allow write: if false;
     }
 
