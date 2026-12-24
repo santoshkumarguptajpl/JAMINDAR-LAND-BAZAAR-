@@ -73,6 +73,7 @@ function mapRecords(records, kind) {
     if (isPlainObject(record) && typeof record[idKey] === 'string' && record[idKey].trim()) {
       counts.set(record[idKey], (counts.get(record[idKey]) || 0) + 1);
     }
+  }
   return records.map((record, index) => mapRecord(record, kind, index,
     isPlainObject(record) && typeof record[idKey] === 'string' && counts.get(record[idKey]) > 1));
 }
