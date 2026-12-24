@@ -1968,10 +1968,10 @@ async function ownerRegister(e){
   btn.disabled=true; btn.innerText="Registration...";
   try{
     const cred=await auth.createUserWithEmailAndPassword(email,pw), user=cred.user;
-    await db.collection("owners").doc(user.uid).set({uid:user.uid,name,phone,email,role:"owner",active:true,emailVerified:false,createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
+    await db.collection("owners").doc(user.uid).set({uid:user.uid,name,phone,email,role:"owner",active:false,status:"pending",emailVerified:false,createdAt:firebase.firestore.FieldValue.serverTimestamp(),updatedAt:firebase.firestore.FieldValue.serverTimestamp()});
     await user.sendEmailVerification({url:"https://jamindarlandbazaar.in/",handleCodeInApp:false});
     await auth.signOut(); showOwnerTab("login"); document.getElementById("ownerEmail").value=email;
-    setOwnerMessage("Registration सफल! Verification Email भेजा गया है। पहले verify करके Owner Login करें।",true);
+    setOwnerMessage("Registration सफल! Verification Email भेजा गया है। Email verify करने के बाद Admin Approval की प्रतीक्षा करें। Owner Login तभी होगा जब आपका account Admin द्वारा active किया जाए।",true);
   }catch(error){console.error(error); setOwnerMessage(getAuthErrorMessage(error.code)||("Registration में समस्या: "+error.message));}
   finally{btn.disabled=false;btn.innerText="Owner Registration करें";}
 }
