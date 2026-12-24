@@ -10,6 +10,51 @@ const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, getDocs, 
 const PROJECT_ID = "jlb-phase1-rules-test";
 let testEnv;
 
+const validProperty = (uid, role = "owner") => ({
+  propertyId: "JLB-TEST-CREATE",
+  sellerId: uid,
+  ownerId: role === "owner" ? uid : null,
+  agentId: role === "agent" ? uid : null,
+  adminId: null,
+  listedByRole: role,
+  sellerName: "Test Seller",
+  sellerPhone: "9876543210",
+  title: "Test Property Listing",
+  description: "A test property",
+  district: "Palamu",
+  block: "Hussainabad",
+  panchayat: "",
+  village: "Japla",
+  khata: "",
+  plot: "",
+  category: "Land",
+  classType: "General",
+  area: "10 Decimal",
+  areaVal: 10,
+  areaUnit: "Decimal",
+  price: "₹ 100000",
+  priceVal: 100000,
+  road: "Paved Road",
+  roadDetails: "",
+  facing: "North/East",
+  landmark: "",
+  image: "https://example.com/test.jpg",
+  images: [],
+  documents: [],
+  sellerDeclarationAccepted: true,
+  termsAccepted: true,
+  privacyAccepted: true,
+  disclaimerAccepted: true,
+  platformRoleAccepted: true,
+  acceptedAt: testEnv.firestore().FieldValue.serverTimestamp(),
+  status: "pending",
+  approvalStatus: "pending",
+  verificationStatus: "pending-admin-review",
+  verified: false,
+  createdAt: testEnv.firestore().FieldValue.serverTimestamp(),
+  updatedAt: testEnv.firestore().FieldValue.serverTimestamp(),
+});
+
 const validEnquiry = () => ({
   customerName: "Test Buyer",
   customerPhone: "9876543210",
@@ -50,6 +95,10 @@ beforeEach(async () => {
     });
     await setDoc(doc(db, "admins", "admin-uid"), { active: true });
     await setDoc(doc(db, "admins", "inactive-admin-uid"), { active: false });
+    await setDoc(doc(db, "owners", "active-owner"), { uid: "active-owner", role: "owner", active: true, status: "approved" });
+    await setDoc(doc(db, "owners", "inactive-owner"), { uid: "inactive-owner", role: "owner", active: false, status: "pending" });
+    await setDoc(doc(db, "agents", "approved-agent"), { uid: "approved-agent", role: "agent", active: true, status: "approved" });
+    await setDoc(doc(db, "agents", "pending-agent"), { uid: "pending-agent", role: "agent", active: false, status: "pending" });
     await setDoc(doc(db, "users", "user-uid"), {
       uid: "user-uid", name: "Test User", phone: "9876543210",
       email: "user@example.com", createdAt: new Date(), updatedAt: new Date(),
@@ -92,6 +141,28 @@ describe("JLB Phase 1 high-security Firestore rules (review draft)", () => {
       updatedAt: testEnv.firestore().FieldValue.serverTimestamp(),
     }));
     await assertFails(updateDoc(doc(db, "users/new-user"), { role: "admin", updatedAt: testEnv.firestore().FieldValue.serverTimestamp() }));
+  });
+
+  it("allows active owner to create own pending property listing", async () => {
+    const db = testEnv.authenticatedContext("active-owner").firestore();
+    await assertSucceeds(setDoc(doc(db, "properties/JLB-TEST-CREATE"), validProperty("active-owner", "owner")));
+  });
+
+  it("allows approved agent to create own pending property listing", async () => {
+    const db = testEnv.authenticatedContext("approved-agent").firestore();
+    await assertSucceeds(setDoc(doc(db, "properties/JLB-TEST-CREATE"), validProperty("approved-agent", "agent")));
+  });
+
+  it("denies inactive owner and pending agent listing creation", async () => {
+    await assertFails(setDoc(doc(testEnv.authenticatedContext("inactive-owner").firestore(), "properties/JLB-TEST-CREATE"), validProperty("inactive-owner", "owner")));
+    await assertFails(setDoc(doc(testEnv.authenticatedContext("pending-agent").firestore(), "properties/JLB-TEST-CREATE"), validProperty("pending-agent", "agent")));
+  });
+
+  it("denies owner self-activation and role/UID spoofing in listing", async () => {
+    const ownerDb = testEnv.authenticatedContext("active-owner").firestore();
+    await assertFails(updateDoc(doc(ownerDb, "owners/active-owner"), { active: false, status: "pending" }));
+    const spoofed = validProperty("someone-else", "owner");
+    await assertFails(setDoc(doc(ownerDb, "properties/JLB-TEST-CREATE"), spoofed));
   });
 
   it("denies non-admin property create/update/delete", async () => {
