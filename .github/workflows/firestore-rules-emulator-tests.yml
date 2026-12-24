@@ -41,3 +41,6 @@ jobs:
 
       - name: Run Phase 9 local migration mapper unit tests
         run: npm run test:migration-dry-run
+
+      - name: Run Phase 16 local inventory privacy tests
+        run: npm run test:inventory-fixture
