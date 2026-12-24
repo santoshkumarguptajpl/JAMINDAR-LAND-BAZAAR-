@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JLB Secure Agent Portal — Draft</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f7f3;color:#173b2b;font:16px system-ui,sans-serif}.wrap{max-width:620px;margin:30px auto;padding:16px}.card{background:#fff;border:1px solid #d7e6db;border-radius:20px;padding:22px;box-shadow:0 10px 30px #064e3b12}h1{font-size:23px;margin:0 0 8px;color:#064e3b}p{color:#526b5e;font-size:14px}label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}input,textarea{width:100%;padding:12px;border:1px solid #cbd9cf;border-radius:10px;font:inherit}button{border:0;border-radius:10px;padding:12px 16px;background:#065f46;color:white;font-weight:800;cursor:pointer;margin:10px 6px 0 0}button.secondary{background:#e8f2eb;color:#064e3b}#dashboard,#profileForm{display:none}.status{padding:12px;border-radius:12px;background:#fef3c7;color:#854d0e;font-weight:700;margin:12px 0}.note{background:#eef6f0;border-left:4px solid #c99b2e;padding:12px;font-size:13px}.small{font-size:12px}
+</style>
+</head>
+<body><main class="wrap"><section class="card">
+<h1>JAMINDAR LAND BAZAAR</h1><h2>Secure Agent Portal (Draft)</h2>
+<p>Firebase Authentication + Firestore profile. Registration remains pending until an administrator approves the agent.</p>
+<div class="note">यह एक परीक्षण Draft है। इसे live website से अलग रखा गया है। पहले Firebase Authentication और Firestore Rules की जाँच करें।</div>
+<div id="authPanel">
+<div id="signup">
+<h3>Agent Registration</h3>
+<label>पूरा नाम</label><input id="name" autocomplete="name">
+<label>10 अंकों का मोबाइल</label><input id="phone" inputmode="numeric" maxlength="10">
+<label>Email</label><input id="email" type="email" autocomplete="email">
+<label>Password (कम से कम 6 अक्षर)</label><input id="password" type="password" autocomplete="new-password">
+<button onclick="register()">Register</button><button class="secondary" onclick="toggleMode()">पहले से अकाउंट है? Login</button>
+</div>
+<div id="login" style="display:none">
+<h3>Agent Login</h3>
+<label>Email</label><input id="loginEmail" type="email" autocomplete="username">
+<label>Password</label><input id="loginPassword" type="password" autocomplete="current-password">
+<button onclick="loginAgent()">Login</button><button class="secondary" onclick="resetPassword()">Forgot Password</button><button class="secondary" onclick="toggleMode()">नया Registration</button>
+</div>
+</div>
+<div id="dashboard">
+<h3>Agent Dashboard</h3><div id="state" class="status">Profile status checking…</div>
+<form id="profileForm" onsubmit="saveProfile(event)">
+<label>पूरा नाम</label><input id="profileName">
+<label>WhatsApp / मोबाइल</label><input id="profilePhone" inputmode="numeric" maxlength="10">
+<label>मुख्य जिला</label><input id="district">
+<label>ब्लॉक / एरिया</label><input id="block">
+<label>परिचय / अनुभव</label><textarea id="bio" rows="3"></textarea>
+<button type="submit">Profile Save</button>
+</form>
+<p class="small">Status, role, active और approval fields इस प्रोफाइल फॉर्म से बदले नहीं जा सकते।</p>
+<button class="secondary" onclick="logout()">Logout</button>
+</div>
+<p id="message" role="status"></p>
+</section></main>
+<script>
+const firebaseConfig={
+ apiKey:"AIzaSyDlgpoDePEXHgJcvcAU0aBakVexwGTAqYA",
+ authDomain:"jamindar-land-bazaar.firebaseapp.com",
+ projectId:"jamindar-land-bazaar",
+ storageBucket:"jamindar-land-bazaar.firebasestorage.app",
+ messagingSenderId:"608702998809",
+ appId:"1:608702998809:web:6a25f6b8d177e31ba27d88",
+ measurementId:"G-4WSSGYP88Q"
+};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(),db=firebase.firestore();
+const $=id=>document.getElementById(id);
+function msg(t){$("message").textContent=t}
+function toggleMode(){const isSignup=$("signup").style.display!=="none";$("signup").style.display=isSignup?"none":"block";$("login").style.display=isSignup?"block":"none";msg("")}
+async function register(){
+ try{
+  const name=$("name").value.trim(),phone=$("phone").value.replace(/\D/g,""),email=$("email").value.trim(),password=$("password").value;
+  if(!name||phone.length!==10)throw Error("नाम और सही 10 अंकों का मोबाइल दर्ज करें।");
+  const cred=await auth.createUserWithEmailAndPassword(email,password);
+  await cred.user.sendEmailVerification();
+  await db.collection("agents").doc(cred.user.uid).set({
+   uid:cred.user.uid,role:"agent",name,phone,email,district:"",block:"",bio:"",
+   active:false,status:"pending",createdAt:firebase.firestore.FieldValue.serverTimestamp(),
+   updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+  });
+  msg("Registration हो गया। Email verify करें; Admin approval के बाद ही Agent सुविधाएँ खुलेंगी।");
+ }catch(e){msg(e.message||"Registration असफल।")}
+}
+async function loginAgent(){
+ try{await auth.signInWithEmailAndPassword($("loginEmail").value.trim(),$("loginPassword").value);msg("Login सफल; profile status जाँच रहे हैं।")}
+ catch(e){msg(e.message||"Login असफल।")}
+}
+async function resetPassword(){try{const email=$("loginEmail").value.trim();if(!email)throw Error("पहले Email दर्ज करें।");await auth.sendPasswordResetEmail(email);msg("Password reset email भेजा गया।")}catch(e){msg(e.message)}}
+async function logout(){await auth.signOut();$("dashboard").style.display="none";$("authPanel").style.display="block";msg("Logout हो गया।")}
+async function saveProfile(e){
+ e.preventDefault();const user=auth.currentUser;if(!user)return;
+ try{
+  await db.collection("agents").doc(user.uid).update({
+   name:$("profileName").value.trim(),phone:$("profilePhone").value.replace(/\D/g,""),
+   district:$("district").value.trim(),block:$("block").value.trim(),bio:$("bio").value.trim(),
+   updatedAt:firebase.firestore.FieldValue.serverTimestamp()
+  });msg("Profile update request सफल।")}
+ catch(err){msg("Profile save नहीं हुआ: "+err.message)}
+}
+auth.onAuthStateChanged(async user=>{
+ if(!user){$("dashboard").style.display="none";$("authPanel").style.display="block";return}
+ $("authPanel").style.display="none";$("dashboard").style.display="block";$("profileForm").style.display="none";
+ try{
+  const snap=await db.collection("agents").doc(user.uid).get();
+  if(!snap.exists){$("state").textContent="Agent profile नहीं मिला। Admin/support से संपर्क करें।";return}
+  const d=snap.data();
+  if(!user.emailVerified){$("state").textContent="Email verify करना बाकी है। Email verification link खोलें।";return}
+  if(d.status!=="approved"||d.active!==true){$("state").textContent="Registration pending admin approval. Status: "+(d.status||"unknown");return}
+  $("state").textContent="Approved & Active Agent";
+  $("profileName").value=d.name||"";$("profilePhone").value=d.phone||"";$("district").value=d.district||"";$("block").value=d.block||"";$("bio").value=d.bio||"";
+  $("profileForm").style.display="block";
+ }catch(e){$("state").textContent="Profile access failed. Firestore Rules/network जाँचें।";msg(e.message)}
+});
+</script>
+</body></html>
