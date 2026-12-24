@@ -53,7 +53,7 @@ describe('Phase 16 local fixture inventory', () => {
     ]);
     assert.ok(result.fieldSummary.some(field => field.path === 'tags.[]'));
     assert.ok(result.fieldSummary.some(field => field.path === 'optional' && field.recordsMissing === 1));
-    assert.ok(result.fieldSummary.some(field => field.path === 'amount' && field.recordsMissing === 0));
+    assert.ok(result.fieldSummary.some(field => field.path === 'amount' && field.type === 'number' && field.recordsMissing === 1));
     assert.ok(result.schemaVariantPaths.some(field => field.path === 'amount' && field.types.includes('number') && field.types.includes('string')));
     assert.equal(result.nullFieldCount, 1);
   });
