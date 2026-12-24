@@ -181,17 +181,163 @@ service cloud.firestore {
       allow update, delete: if activeAdmin();
     }
 
+    function activeOwner(uid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/owners/$(uid))
+        && get(/databases/$(database)/documents/owners/$(uid)).data.active == true
+        && get(/databases/$(database)/documents/owners/$(uid)).data.role == 'owner';
+    }
+
+    function approvedAgent(uid) {
+      return signedIn()
+        && exists(/databases/$(database)/documents/agents/$(uid))
+        && get(/databases/$(database)/documents/agents/$(uid)).data.active == true
+        && get(/databases/$(database)/documents/agents/$(uid)).data.status == 'approved'
+        && get(/databases/$(database)/documents/agents/$(uid)).data.role == 'agent';
+    }
+
+    function validPropertyCreate(propertyId) {
+      return request.resource.data.keys().hasAll([
+          'propertyId','sellerId','ownerId','agentId','adminId','listedByRole',
+          'sellerName','sellerPhone','title','description','district','block',
+          'panchayat','village','khata','plot','category','classType','area',
+          'areaVal','areaUnit','price','priceVal','road','roadDetails','facing',
+          'landmark','image','images','documents','sellerDeclarationAccepted',
+          'termsAccepted','privacyAccepted','disclaimerAccepted',
+          'platformRoleAccepted','acceptedAt','status','approvalStatus',
+          'verificationStatus','verified','createdAt','updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'propertyId','sellerId','ownerId','agentId','adminId','listedByRole',
+          'sellerName','sellerPhone','title','description','district','block',
+          'panchayat','village','khata','plot','category','classType','area',
+          'areaVal','areaUnit','price','priceVal','road','roadDetails','facing',
+          'landmark','image','images','documents','sellerDeclarationAccepted',
+          'termsAccepted','privacyAccepted','disclaimerAccepted',
+          'platformRoleAccepted','acceptedAt','status','approvalStatus',
+          'verificationStatus','verified','createdAt','updatedAt'
+        ])
+        && request.resource.data.propertyId == propertyId
+        && request.resource.data.sellerId == request.auth.uid
+        && request.resource.data.sellerName is string
+        && request.resource.data.sellerName.size() >= 2
+        && request.resource.data.sellerName.size() <= 100
+        && validPhone(request.resource.data.sellerPhone)
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 3
+        && request.resource.data.title.size() <= 200
+        && request.resource.data.priceVal is number
+        && request.resource.data.priceVal > 0
+        && request.resource.data.areaVal is number
+        && request.resource.data.areaVal > 0
+        && request.resource.data.images is list
+        && request.resource.data.images.size() <= 5
+        && request.resource.data.documents is list
+        && request.resource.data.sellerDeclarationAccepted == true
+        && request.resource.data.termsAccepted == true
+        && request.resource.data.privacyAccepted == true
+        && request.resource.data.disclaimerAccepted == true
+        && request.resource.data.platformRoleAccepted == true
+        && request.resource.data.verified == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.acceptedAt == request.time
+        && ((request.resource.data.listedByRole == 'owner'
+              && request.resource.data.ownerId == request.auth.uid
+              && request.resource.data.agentId == null
+              && request.resource.data.adminId == null
+              && request.resource.data.status == 'pending'
+              && request.resource.data.approvalStatus == 'pending'
+              && request.resource.data.verificationStatus == 'pending-admin-review'
+              && activeOwner(request.auth.uid))
+            || (request.resource.data.listedByRole == 'agent'
+              && request.resource.data.ownerId == null
+              && request.resource.data.agentId == request.auth.uid
+              && request.resource.data.adminId == null
+              && request.resource.data.status == 'pending'
+              && request.resource.data.approvalStatus == 'pending'
+              && request.resource.data.verificationStatus == 'pending-admin-review'
+              && approvedAgent(request.auth.uid))
+            || (request.resource.data.listedByRole == 'admin'
+              && request.resource.data.ownerId == null
+              && request.resource.data.agentId == null
+              && request.resource.data.adminId == request.auth.uid
+              && request.resource.data.status == 'approved'
+              && request.resource.data.approvalStatus == 'approved'
+              && request.resource.data.verificationStatus == 'admin-approved'
+              && activeAdmin()));
+    }
+
+    function validRentalCreate(rentalId) {
+      return request.resource.data.keys().hasAll([
+          'rentalId','image','imageUrls','ownerId','agentId','adminId',
+          'listedByRole','type','title','district','location','locality',
+          'address','rent','deposit','area','furnishing','parking',
+          'availableFrom','description','contactName','contactPhone','status',
+          'approvalStatus','verificationStatus','verified','createdAt','updatedAt'
+        ])
+        && request.resource.data.keys().hasOnly([
+          'rentalId','image','imageUrls','ownerId','agentId','adminId',
+          'listedByRole','type','title','district','location','locality',
+          'address','rent','deposit','area','furnishing','parking',
+          'availableFrom','description','contactName','contactPhone','status',
+          'approvalStatus','verificationStatus','verified','createdAt','updatedAt'
+        ])
+        && request.resource.data.rentalId == rentalId
+        && request.resource.data.title is string
+        && request.resource.data.title.size() >= 3
+        && request.resource.data.title.size() <= 200
+        && request.resource.data.rent is number
+        && request.resource.data.rent > 0
+        && request.resource.data.deposit is number
+        && request.resource.data.deposit >= 0
+        && request.resource.data.imageUrls is list
+        && request.resource.data.imageUrls.size() <= 5
+        && request.resource.data.contactName is string
+        && request.resource.data.contactName.size() >= 2
+        && request.resource.data.contactName.size() <= 100
+        && validPhone(request.resource.data.contactPhone)
+        && request.resource.data.verified == false
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && ((request.resource.data.listedByRole == 'owner'
+              && request.resource.data.ownerId == request.auth.uid
+              && request.resource.data.agentId == null
+              && request.resource.data.adminId == null
+              && request.resource.data.status == 'pending'
+              && request.resource.data.approvalStatus == 'pending'
+              && request.resource.data.verificationStatus == 'pending-admin-review'
+              && activeOwner(request.auth.uid))
+            || (request.resource.data.listedByRole == 'agent'
+              && request.resource.data.ownerId == null
+              && request.resource.data.agentId == request.auth.uid
+              && request.resource.data.adminId == null
+              && request.resource.data.status == 'pending'
+              && request.resource.data.approvalStatus == 'pending'
+              && request.resource.data.verificationStatus == 'pending-admin-review'
+              && approvedAgent(request.auth.uid))
+            || (request.resource.data.listedByRole == 'admin'
+              && request.resource.data.ownerId == null
+              && request.resource.data.agentId == null
+              && request.resource.data.adminId == request.auth.uid
+              && request.resource.data.status == 'approved'
+              && request.resource.data.approvalStatus == 'approved'
+              && request.resource.data.verificationStatus == 'admin-approved'
+              && activeAdmin()));
+    }
+
     match /properties/{propertyId} {
       allow read: if resource.data.status == 'approved' || activeAdmin();
-      // Owner/Agent listing schema and edit allowlist require further verification.
-      allow create, update: if activeAdmin();
-      // Admin-only delete. Owner and Agent are denied.
-      allow delete: if activeAdmin();
+      allow create: if signedIn() && validPropertyCreate(propertyId);
+      // Updates are Admin-only until safe Owner/Agent edit schema is migrated.
+      allow update, delete: if activeAdmin();
     }
 
     match /rentals/{rentalId} {
       allow read: if resource.data.status == 'approved' || activeAdmin();
-      allow create, update, delete: if activeAdmin();
+      allow create: if signedIn() && validRentalCreate(rentalId);
+      // Updates are Admin-only until safe Owner/Agent edit schema is migrated.
+      allow update, delete: if activeAdmin();
     }
 
     match /siteReviews/{reviewId} {
