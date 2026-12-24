@@ -1,0 +1,193 @@
+/*
+ * JAMINDAR LAND BAZAAR — HIGH SECURITY FIRESTORE RULES (PHASE 1)
+ * REVIEW DRAFT — NOT TESTED IN EMULATOR — DO NOT PUBLISH TO PRODUCTION YET.
+ *
+ * Security posture:
+ * - Default deny
+ * - Admins are trusted out-of-band records only
+ * - No client can self-assign admin/owner/agent privileges
+ * - Public can read approved property/rental/review documents only
+ * - Property and rental create/update currently Admin-only pending exact owner/agent schemas
+ * - Property/rental delete is Admin-only
+ * - Enquiries are private; public create only with strict validation matching current index.html payload
+ * - Owner/Agent profiles are read-only to the client until schema/active policy is confirmed
+ *
+ * This is stricter than a fully enabled marketplace and may block legitimate UI workflows.
+ * Run Firebase Emulator tests and inspect every client write/query before production use.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function self(uid) {
+      return signedIn() && request.auth.uid == uid;
+    }
+
+    function adminDocPath() {
+      return /databases/$(database)/documents/admins/$(request.auth.uid);
+    }
+
+    function activeAdmin() {
+      return signedIn()
+        && exists(adminDocPath())
+        && get(adminDocPath()).data.active == true;
+    }
+
+    function exactKeys(data, required, allowed) {
+      return data.keys().hasAll(required) && data.keys().hasOnly(allowed);
+    }
+
+    function validPhone(phone) {
+      return phone is string && phone.matches('^[0-9]{10}$');
+    }
+
+    function validEnquiry() {
+      return exactKeys(request.resource.data,
+        ['customerName', 'customerPhone', 'propertyDocId', 'propertyId',
+         'status', 'consent', 'createdAt', 'updatedAt'],
+        ['customerName', 'customerPhone', 'customerEmail', 'message',
+         'propertyDocId', 'propertyId', 'propertyTitle', 'propertyLocation',
+         'propertyKhata', 'propertyPlot', 'sellerId', 'sellerName',
+         'sellerPhone', 'status', 'source', 'consent', 'createdAt', 'updatedAt'])
+        && request.resource.data.customerName is string
+        && request.resource.data.customerName.size() >= 2
+        && request.resource.data.customerName.size() <= 70
+        && validPhone(request.resource.data.customerPhone)
+        && request.resource.data.propertyDocId is string
+        && request.resource.data.propertyDocId.size() >= 1
+        && request.resource.data.propertyDocId.size() <= 120
+        && request.resource.data.propertyId is string
+        && request.resource.data.propertyId.size() >= 1
+        && request.resource.data.propertyId.size() <= 100
+        && request.resource.data.status == 'new'
+        && request.resource.data.source == 'property_detail'
+        && request.resource.data.consent == true
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.customerEmail is string
+        && request.resource.data.customerEmail.size() <= 120
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 700
+        && request.resource.data.propertyTitle is string
+        && request.resource.data.propertyTitle.size() <= 200
+        && request.resource.data.propertyLocation is string
+        && request.resource.data.propertyLocation.size() <= 250
+        && request.resource.data.propertyKhata is string
+        && request.resource.data.propertyKhata.size() <= 100
+        && request.resource.data.propertyPlot is string
+        && request.resource.data.propertyPlot.size() <= 100
+        && request.resource.data.sellerId is string
+        && request.resource.data.sellerId.size() <= 128
+        && request.resource.data.sellerName is string
+        && request.resource.data.sellerName.size() <= 100
+        && request.resource.data.sellerPhone is string
+        && request.resource.data.sellerPhone.size() <= 20;
+    }
+
+    function validReview() {
+      return exactKeys(request.resource.data,
+        ['name', 'rating', 'comment', 'status', 'createdAt', 'language'],
+        ['name', 'rating', 'comment', 'status', 'createdAt', 'language'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 60
+        && request.resource.data.rating is int
+        && request.resource.data.rating >= 1
+        && request.resource.data.rating <= 5
+        && request.resource.data.comment is string
+        && request.resource.data.comment.size() >= 3
+        && request.resource.data.comment.size() <= 1000
+        && request.resource.data.status == 'pending'
+        && request.resource.data.language in ['hi', 'en']
+        && request.resource.data.createdAt == request.time;
+    }
+
+    match /admins/{uid} {
+      allow read: if self(uid) || activeAdmin();
+      // Create/update/delete only through trusted Firebase Console/Admin SDK.
+      allow write: if false;
+    }
+
+    match /users/{uid} {
+      allow read: if self(uid) || activeAdmin();
+      allow create: if self(uid)
+        && exactKeys(request.resource.data,
+          ['uid', 'name', 'phone', 'email', 'createdAt', 'updatedAt'],
+          ['uid', 'name', 'phone', 'email', 'createdAt', 'updatedAt'])
+        && request.resource.data.uid == uid
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 80
+        && validPhone(request.resource.data.phone)
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if self(uid)
+        && request.resource.data.uid == resource.data.uid
+        && request.resource.data.diff(resource.data).affectedKeys()
+          .hasOnly(['name', 'phone', 'email', 'updatedAt'])
+        && request.resource.data.name is string
+        && request.resource.data.name.size() >= 2
+        && request.resource.data.name.size() <= 80
+        && validPhone(request.resource.data.phone)
+        && request.resource.data.email is string
+        && request.resource.data.email.size() <= 254
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if activeAdmin();
+    }
+
+    match /owners/{uid} {
+      allow read: if self(uid) || activeAdmin();
+      // Registration/activation schema not fully confirmed. Fail closed for now.
+      allow write: if activeAdmin();
+    }
+
+    match /agents/{uid} {
+      allow read: if self(uid) || activeAdmin();
+      // Self-registration only as pending/inactive agent; no self-approval.
+      allow create: if self(uid)
+        && request.resource.data.keys().hasAll(['uid', 'role', 'active', 'status', 'emailVerified'])
+        && request.resource.data.uid == uid
+        && request.resource.data.role == 'agent'
+        && request.resource.data.active == false
+        && request.resource.data.status == 'pending'
+        && request.resource.data.emailVerified == false;
+      // Admin approval/update only.
+      allow update, delete: if activeAdmin();
+    }
+
+    match /properties/{propertyId} {
+      allow read: if resource.data.status == 'approved' || activeAdmin();
+      // Owner/Agent listing schema and edit allowlist require further verification.
+      allow create, update: if activeAdmin();
+      // Admin-only delete. Owner and Agent are denied.
+      allow delete: if activeAdmin();
+    }
+
+    match /rentals/{rentalId} {
+      allow read: if resource.data.status == 'approved' || activeAdmin();
+      allow create, update, delete: if activeAdmin();
+    }
+
+    match /siteReviews/{reviewId} {
+      allow read: if resource.data.status == 'approved' || activeAdmin();
+      allow create: if validReview();
+      allow update, delete: if activeAdmin();
+    }
+
+    match /propertyEnquiries/{enquiryId} {
+      allow create: if validEnquiry();
+      allow read, update, delete: if activeAdmin();
+    }
+
+    // All other collections and unmatched operations are denied.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
