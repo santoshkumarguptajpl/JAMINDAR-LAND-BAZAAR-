@@ -12,6 +12,7 @@ const path = require('node:path');
 const SENSITIVE_FIELD = /phone|email|name|address|khata|plot|document|token|secret|password|contact|message|note|identity|owner|seller|agent|admin|uid|auth|aadhaar|pan|account|bank|location|lat|long|url|link|description|comment|feedback|birth|dob/i;
 const MAX_FILE_BYTES = 5 * 1024 * 1024;
 const MAX_RECORDS = 10000;
+const MAX_COLLECTIONS = 500;
 const MAX_DEPTH = 12;
 const MAX_FIELDS = 5000;
 const SAFE_PATH_SEGMENT = /^[a-z][a-z0-9_-]{0,50}$/i;
@@ -114,9 +115,14 @@ function summarizeRecords(records) {
 function inventoryFixture(fixture) {
   if (!fixture || typeof fixture !== 'object' || Array.isArray(fixture)) throw new Error('fixture must be an object');
   if (!Array.isArray(fixture.collections)) throw new Error('fixture.collections must be an array');
+  if (fixture.collections.length > MAX_COLLECTIONS) throw new Error('collection limit exceeded');
+  const seenPaths = new Set();
   const collections = fixture.collections.map(collection => {
-    if (!collection || typeof collection !== 'object') throw new Error('invalid collection entry');
-    return { path: sanitizeCollectionPath(collection.path), ...summarizeRecords(collection.records) };
+    if (!collection || typeof collection !== 'object' || Array.isArray(collection)) throw new Error('invalid collection entry');
+    const safePath = sanitizeCollectionPath(collection.path);
+    if (seenPaths.has(safePath)) throw new Error('duplicate or colliding collection path');
+    seenPaths.add(safePath);
+    return { path: safePath, ...summarizeRecords(collection.records) };
   });
   return { mode: 'LOCAL_FIXTURE_INVENTORY_ONLY', remoteConnection: false, writesPerformed: 0, collections };
 }
