@@ -59,6 +59,7 @@ function summarizeRecords(records) {
       const pathOwner = normalizedPathOwners.get(fieldPath);
       // Several private/unsafe keys intentionally collapse to the same redaction marker.
       // That is safe aggregation, not a schema-path collision; preserve strict checks
+      // against distinct visible raw keys mapping to the same visible output path
       // for visible paths and for collisions between visible and redacted path classes.
       if (pathOwner !== undefined && pathOwner.rawPath !== rawPath && !(pathOwner.redacted && (sensitive || visibleKey === '[unsafe-field-redacted]'))) {
         throw new Error('duplicate or colliding normalized field path');
