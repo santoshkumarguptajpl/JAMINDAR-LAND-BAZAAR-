@@ -23,7 +23,9 @@ function typeOf(value) {
   return typeof value;
 }
 function safeFieldName(key) {
-  return SENSITIVE_FIELD.test(key) ? '[sensitive-field-redacted]' : key;
+  if (SENSITIVE_FIELD.test(key)) return '[sensitive-field-redacted]';
+  if (!/^[a-z][a-z0-9_-]{0,50}$/i.test(key)) return '[unsafe-field-redacted]';
+  return key;
 }
 function sanitizeCollectionPath(input) {
   if (typeof input !== 'string' || !input.trim()) throw new Error('collection path required');
