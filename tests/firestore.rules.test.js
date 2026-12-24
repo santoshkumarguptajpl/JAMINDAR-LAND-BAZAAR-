@@ -5,7 +5,7 @@ const {
   assertSucceeds,
   assertFails,
 } = require("@firebase/rules-unit-testing");
-const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, getDocs, query, where } = require("firebase/firestore");
+const { doc, getDoc, setDoc, updateDoc, deleteDoc, collection, addDoc, getDocs, query, where, serverTimestamp } = require("firebase/firestore");
 
 const PROJECT_ID = "jlb-phase1-rules-test";
 let testEnv;
@@ -46,13 +46,13 @@ const validProperty = (uid, role = "owner") => ({
   privacyAccepted: true,
   disclaimerAccepted: true,
   platformRoleAccepted: true,
-  acceptedAt: testEnv.firestore().FieldValue.serverTimestamp(),
+  acceptedAt: serverTimestamp(),
   status: "pending",
   approvalStatus: "pending",
   verificationStatus: "pending-admin-review",
   verified: false,
-  createdAt: testEnv.firestore().FieldValue.serverTimestamp(),
-  updatedAt: testEnv.firestore().FieldValue.serverTimestamp(),
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
 });
 
 const validEnquiry = () => ({
@@ -72,8 +72,8 @@ const validEnquiry = () => ({
   status: "new",
   source: "property_detail",
   consent: true,
-  createdAt: testEnv.firestore().FieldValue.serverTimestamp(),
-  updatedAt: testEnv.firestore().FieldValue.serverTimestamp(),
+  createdAt: serverTimestamp(),
+  updatedAt: serverTimestamp(),
 });
 
 before(async () => {
@@ -137,10 +137,10 @@ describe("JLB Phase 1 high-security Firestore rules (review draft)", () => {
     const db = testEnv.authenticatedContext("new-user").firestore();
     await assertSucceeds(setDoc(doc(db, "users/new-user"), {
       uid: "new-user", name: "New User", phone: "9876543210",
-      email: "new@example.com", createdAt: testEnv.firestore().FieldValue.serverTimestamp(),
-      updatedAt: testEnv.firestore().FieldValue.serverTimestamp(),
+      email: "new@example.com", createdAt: serverTimestamp(),
+      updatedAt: serverTimestamp(),
     }));
-    await assertFails(updateDoc(doc(db, "users/new-user"), { role: "admin", updatedAt: testEnv.firestore().FieldValue.serverTimestamp() }));
+    await assertFails(updateDoc(doc(db, "users/new-user"), { role: "admin", updatedAt: serverTimestamp() }));
   });
 
   it("allows active owner to create own pending property listing", async () => {
@@ -209,7 +209,7 @@ describe("JLB Phase 1 high-security Firestore rules (review draft)", () => {
 
   it("allows pending public review create but denies approved self-publication", async () => {
     const db = testEnv.unauthenticatedContext().firestore();
-    const review = { name: "Visitor", rating: 5, comment: "Very useful website", status: "pending", language: "hi", createdAt: testEnv.firestore().FieldValue.serverTimestamp() };
+    const review = { name: "Visitor", rating: 5, comment: "Very useful website", status: "pending", language: "hi", createdAt: serverTimestamp() };
     await assertSucceeds(addDoc(collection(db, "siteReviews"), review));
     await assertFails(addDoc(collection(db, "siteReviews"), { ...review, status: "approved" }));
   });
