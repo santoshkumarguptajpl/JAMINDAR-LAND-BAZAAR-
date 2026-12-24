@@ -57,8 +57,13 @@ function summarizeRecords(records) {
       const fieldPath = prefix ? prefix + '.' + visibleKey : visibleKey;
       const rawPath = prefix ? prefix + '.' + key : key;
       const pathOwner = normalizedPathOwners.get(fieldPath);
-      if (pathOwner !== undefined && pathOwner !== rawPath) throw new Error('duplicate or colliding normalized field path');
-      normalizedPathOwners.set(fieldPath, rawPath);
+      // Several private/unsafe keys intentionally collapse to the same redaction marker.
+      // That is safe aggregation, not a schema-path collision; preserve strict checks
+      // for visible paths and for collisions between visible and redacted path classes.
+      if (pathOwner !== undefined && pathOwner.rawPath !== rawPath && !(pathOwner.redacted && (sensitive || visibleKey === '[unsafe-field-redacted]'))) {
+        throw new Error('duplicate or colliding normalized field path');
+      }
+      normalizedPathOwners.set(fieldPath, { rawPath, redacted: sensitive || visibleKey === '[unsafe-field-redacted]' });
       const statKey = fieldPath + '|' + typeOf(child);
       const stat = fieldStats.get(statKey) || { path: fieldPath, type: typeOf(child), occurrences: 0, recordsPresent: new Set() };
       stat.occurrences++;
