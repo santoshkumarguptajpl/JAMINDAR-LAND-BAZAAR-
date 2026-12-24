@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="hi">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JLB Secure Admin Portal — Draft</title>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f7f3;color:#173b2b;font:15px system-ui,sans-serif}.wrap{max-width:1100px;margin:24px auto;padding:16px}.card{background:#fff;border:1px solid #d7e6db;border-radius:18px;padding:20px;box-shadow:0 10px 30px #064e3b12}h1{margin:0;color:#064e3b}p{color:#526b5e;font-size:13px}.note{background:#fff7df;border-left:4px solid #c99b2e;padding:12px;font-size:13px;margin:14px 0}label{display:block;font-size:13px;font-weight:700;margin:12px 0 5px}input{width:100%;padding:11px;border:1px solid #cbd9cf;border-radius:9px}button,select{border:0;border-radius:9px;padding:10px 13px;background:#065f46;color:white;font-weight:800;cursor:pointer;margin:8px 5px 0 0}button.secondary{background:#e8f2eb;color:#064e3b}button.danger{background:#9f1239}button:disabled{opacity:.5;cursor:wait}.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin:14px 0}.bar select{background:#e8f2eb;color:#064e3b}.tablewrap{overflow:auto}table{border-collapse:collapse;width:100%;min-width:850px}th,td{text-align:left;padding:10px;border-bottom:1px solid #e1ebe4;vertical-align:top}th{background:#eff6f0;font-size:12px}.pill{display:inline-block;padding:4px 8px;border-radius:20px;background:#fef3c7;color:#854d0e;font-size:11px;font-weight:800}.pill.good{background:#dcfce7;color:#166534}.small{font-size:12px}#dashboard{display:none}
+</style>
+</head>
+<body><main class="wrap"><section class="card">
+<h1>JAMINDAR LAND BAZAAR</h1><h2>Secure Admin Moderation (Draft)</h2>
+<p>Admin authentication + active-admin Firestore check + shared property moderation.</p>
+<div class="note">यह isolated test draft है। इसे production में लगाने से पहले Firestore Rules और properties schema को Emulator/test project में जाँचें। UI authorization अकेले सुरक्षा नहीं देता।</div>
+<section id="loginPanel">
+<h3>Admin Login</h3><label>Email</label><input id="email" type="email" autocomplete="username">
+<label>Password</label><input id="password" type="password" autocomplete="current-password">
+<button onclick="login()">Login</button><button class="secondary" onclick="resetPassword()">Forgot Password</button>
+</section>
+<section id="dashboard">
+<div class="bar"><span id="adminStatus" class="pill good">Active Admin</span><button class="secondary" onclick="refresh()">Refresh</button><button class="secondary" onclick="logout()">Logout</button></div>
+<div class="bar"><label for="filter">Listing Status</label><select id="filter" onchange="render()"><option value="all">All</option><option value="pending">Pending</option><option value="approved">Approved</option><option value="rejected">Rejected</option></select><span id="count" class="small"></span></div>
+<div id="notice" role="status"></div><div class="tablewrap"><table><thead><tr><th>Listing</th><th>Location / Plot</th><th>Seller contact (admin only)</th><th>Status</th><th>Verification</th><th>Admin actions</th></tr></thead><tbody id="rows"><tr><td colspan="6">Login to load records.</td></tr></tbody></table></div>
+</section><p id="message" role="status"></p>
+</section></main>
+<script>
+const firebaseConfig={
+ apiKey:"AIzaSyDlgpoDePEXHgJcvcAU0aBakVexwGTAqYA",
+ authDomain:"jamindar-land-bazaar.firebaseapp.com",
+ projectId:"jamindar-land-bazaar",
+ storageBucket:"jamindar-land-bazaar.firebasestorage.app",
+ messagingSenderId:"608702998809",
+ appId:"1:608702998809:web:6a25f6b8d177e31ba27d88",
+ measurementId:"G-4WSSGYP88Q"
+};
+firebase.initializeApp(firebaseConfig);
+const auth=firebase.auth(),db=firebase.firestore();
+let records=[],unsubscribe=null;
+const $=id=>document.getElementById(id);
+function message(t){$("message").textContent=t}
+function safe(v){return String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]))}
+function statusOf(p){return String(p.status||p.approvalStatus||"pending").toLowerCase()}
+async function login(){try{await auth.signInWithEmailAndPassword($("email").value.trim(),$("password").value);message("Login succeeded; verifying admin permissions…")}catch(e){message("Login failed: "+e.message)}}
+async function resetPassword(){try{const e=$("email").value.trim();if(!e)throw Error("पहले Email दर्ज करें।");await auth.sendPasswordResetEmail(e);message("Password reset email भेजा गया।")}catch(e){message(e.message)}}
+async function logout(){if(unsubscribe)unsubscribe();unsubscribe=null;records=[];await auth.signOut();$("dashboard").style.display="none";$("loginPanel").style.display="block";message("Logout हो गया।")}
+async function refresh(){const u=auth.currentUser;if(!u)return;try{const a=await db.collection("admins").doc(u.uid).get();if(!a.exists||a.data().active!==true){message("Admin access denied.");await logout();return}if(unsubscribe)unsubscribe();unsubscribe=db.collection("properties").onSnapshot(s=>{records=s.docs.map(d=>({id:d.id,...d.data()}));render();message("Firestore data updated.")},e=>message("Firestore read denied/error: "+e.message));}catch(e){message("Admin check failed: "+e.message)}}
+function render(){const f=$("filter").value;const list=records.filter(p=>f==="all"||statusOf(p)===f);$("count").textContent=list.length+" listing(s)";const body=$("rows");if(!list.length){body.innerHTML='<tr><td colspan="6">इस filter में कोई listing नहीं है।</td></tr>';return}
+body.innerHTML=list.map(p=>{const st=statusOf(p),verified=p.verified===true||p.verificationStatus==="verified";return '<tr><td><b>'+safe(p.title||"Untitled")+'</b><div class="small">'+safe(p.propertyId||p.id)+'</div><div class="small">'+safe(p.area||p.areaVal||"")+' '+safe(p.areaUnit||"")+' | '+safe(p.price||p.priceVal||"")+'</div></td><td>'+safe(p.village||"")+', '+safe(p.block||"")+', '+safe(p.district||"")+'<div class="small">Khata '+safe(p.khata||"-")+' / Plot '+safe(p.plot||"-")+'</div></td><td>'+safe(p.sellerName||"")+'<div class="small">'+safe(p.sellerPhone||"")+'</div></td><td><span class="pill">'+safe(st)+'</span></td><td><span class="pill '+(verified?"good":"")+'">'+(verified?"Verified":"Unverified")+'</span></td><td><button onclick="moderate(\''+safe(p.id)+'\',\'approved\')">Approve</button><button class="danger" onclick="moderate(\''+safe(p.id)+'\',\'rejected\')">Reject</button><button class="secondary" onclick="verify(\''+safe(p.id)+'\','+(!verified)+')">'+(verified?"Unverify":"Verify")+'</button></td></tr>'}).join("")}
+async function moderate(id,status){if(!auth.currentUser){message("Login required.");return}if(!confirm("क्या आप इस listing का status "+status+" करना चाहते हैं?"))return;try{const a=await db.collection("admins").doc(auth.currentUser.uid).get();if(!a.exists||a.data().active!==true)throw Error("Active admin required.");await db.collection("properties").doc(id).update({status,approvalStatus:status,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});message("Status update successful: "+status)}catch(e){message("Status update failed (Rules/schema may deny): "+e.message)}}
+async function verify(id,yes){if(!auth.currentUser)return;try{const a=await db.collection("admins").doc(auth.currentUser.uid).get();if(!a.exists||a.data().active!==true)throw Error("Active admin required.");await db.collection("properties").doc(id).update({verificationStatus:yes?"verified":"unverified",verified:yes,updatedAt:firebase.firestore.FieldValue.serverTimestamp()});message("Verification updated.")}catch(e){message("Verification update failed (Rules/schema may deny): "+e.message)}}
+auth.onAuthStateChanged(async user=>{if(!user){$("loginPanel").style.display="block";$("dashboard").style.display="none";return}try{const a=await db.collection("admins").doc(user.uid).get();if(!a.exists||a.data().active!==true){message("This account is not an active admin.");await auth.signOut();return}$("loginPanel").style.display="none";$("dashboard").style.display="block";await refresh()}catch(e){message("Admin authorization check failed: "+e.message)}});
+</script></body></html>
