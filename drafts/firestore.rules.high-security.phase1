@@ -9,7 +9,7 @@
  * - Public can read approved property/rental/review documents only
  * - Property and rental create/update currently Admin-only pending exact owner/agent schemas
  * - Property/rental delete is Admin-only
- * - Enquiries are private; public create only with strict validation
+ * - Enquiries are private; public create only with strict validation matching current index.html payload
  * - Owner/Agent profiles are read-only to the client until schema/active policy is confirmed
  *
  * This is stricter than a fully enabled marketplace and may block legitimate UI workflows.
@@ -47,25 +47,45 @@ service cloud.firestore {
 
     function validEnquiry() {
       return exactKeys(request.resource.data,
-        ['customerName', 'customerPhone', 'propertyId', 'status', 'consent', 'createdAt'],
+        ['customerName', 'customerPhone', 'propertyDocId', 'propertyId',
+         'status', 'consent', 'createdAt', 'updatedAt'],
         ['customerName', 'customerPhone', 'customerEmail', 'message',
-         'propertyId', 'propertyTitle', 'propertyLocation', 'propertyKhata',
-         'propertyPlot', 'sellerName', 'sellerPhone', 'status', 'source',
-         'consent', 'createdAt'])
+         'propertyDocId', 'propertyId', 'propertyTitle', 'propertyLocation',
+         'propertyKhata', 'propertyPlot', 'sellerId', 'sellerName',
+         'sellerPhone', 'status', 'source', 'consent', 'createdAt', 'updatedAt'])
         && request.resource.data.customerName is string
         && request.resource.data.customerName.size() >= 2
-        && request.resource.data.customerName.size() <= 80
+        && request.resource.data.customerName.size() <= 70
         && validPhone(request.resource.data.customerPhone)
+        && request.resource.data.propertyDocId is string
+        && request.resource.data.propertyDocId.size() >= 1
+        && request.resource.data.propertyDocId.size() <= 120
         && request.resource.data.propertyId is string
+        && request.resource.data.propertyId.size() >= 1
         && request.resource.data.propertyId.size() <= 100
         && request.resource.data.status == 'new'
+        && request.resource.data.source == 'property_detail'
         && request.resource.data.consent == true
         && request.resource.data.createdAt == request.time
-        && (!('customerEmail' in request.resource.data)
-            || request.resource.data.customerEmail is string)
-        && (!('message' in request.resource.data)
-            || request.resource.data.message is string
-            && request.resource.data.message.size() <= 1500);
+        && request.resource.data.updatedAt == request.time
+        && request.resource.data.customerEmail is string
+        && request.resource.data.customerEmail.size() <= 120
+        && request.resource.data.message is string
+        && request.resource.data.message.size() <= 700
+        && request.resource.data.propertyTitle is string
+        && request.resource.data.propertyTitle.size() <= 200
+        && request.resource.data.propertyLocation is string
+        && request.resource.data.propertyLocation.size() <= 250
+        && request.resource.data.propertyKhata is string
+        && request.resource.data.propertyKhata.size() <= 100
+        && request.resource.data.propertyPlot is string
+        && request.resource.data.propertyPlot.size() <= 100
+        && request.resource.data.sellerId is string
+        && request.resource.data.sellerId.size() <= 128
+        && request.resource.data.sellerName is string
+        && request.resource.data.sellerName.size() <= 100
+        && request.resource.data.sellerPhone is string
+        && request.resource.data.sellerPhone.size() <= 20;
     }
 
     function validReview() {
