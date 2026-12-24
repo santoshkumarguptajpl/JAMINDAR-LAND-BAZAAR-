@@ -41,6 +41,7 @@ function summarizeRecords(records) {
   if (records.length > MAX_RECORDS) throw new Error('record limit exceeded');
   const fieldStats = new Map();
   const recordFieldPresence = new Map();
+  const normalizedPathOwners = new Map();
   let sensitiveFieldOccurrences = 0;
   function visit(value, prefix, depth, recordIndex) {
     if (depth > MAX_DEPTH) throw new Error('nested structure depth limit exceeded');
@@ -51,6 +52,10 @@ function summarizeRecords(records) {
       if (sensitive) sensitiveFieldOccurrences++;
       const visibleKey = Array.isArray(value) ? '[]' : safeFieldName(key);
       const fieldPath = prefix ? prefix + '.' + visibleKey : visibleKey;
+      const rawPath = prefix ? prefix + '.' + key : key;
+      const pathOwner = normalizedPathOwners.get(fieldPath);
+      if (pathOwner !== undefined && pathOwner !== rawPath) throw new Error('duplicate or colliding normalized field path');
+      normalizedPathOwners.set(fieldPath, rawPath);
       const statKey = fieldPath + '|' + typeOf(child);
       const stat = fieldStats.get(statKey) || { path: fieldPath, type: typeOf(child), occurrences: 0, recordsPresent: new Set() };
       stat.occurrences++;
