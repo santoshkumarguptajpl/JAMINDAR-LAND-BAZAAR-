@@ -1,0 +1,107 @@
+/*
+ * JAMINDAR LAND BAZAAR — PHASE 2 PUBLIC/PRIVATE COLLECTION RULES PROPOSAL
+ * SEPARATE DRAFT FILE ONLY.
+ *
+ * NOT wired to firebase.json, NOT emulator-tested, NOT production-ready.
+ * Existing properties/{id} and rentals/{id} rules remain unchanged.
+ * This draft assumes public projections contain no private fields and private
+ * docs use a trusted ownerId or agentId assigned by the client workflow.
+ * Before adoption, validate agent-to-record assignment and all admin workflows.
+ */
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() {
+      return request.auth != null;
+    }
+
+    function activeAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/admins/$(request.auth.uid))
+        && get(/databases/$(database)/documents/admins/$(request.auth.uid)).data.active == true;
+    }
+
+    function activeOwner(uid) {
+      return signedIn()
+        && request.auth.uid == uid
+        && exists(/databases/$(database)/documents/owners/$(uid))
+        && get(/databases/$(database)/documents/owners/$(uid)).data.active == true
+        && get(/databases/$(database)/documents/owners/$(uid)).data.role == 'owner';
+    }
+
+    function approvedAgent(uid) {
+      return signedIn()
+        && request.auth.uid == uid
+        && exists(/databases/$(database)/documents/agents/$(uid))
+        && get(/databases/$(database)/documents/agents/$(uid)).data.active == true
+        && get(/databases/$(database)/documents/agents/$(uid)).data.status == 'approved'
+        && get(/databases/$(database)/documents/agents/$(uid)).data.role == 'agent';
+    }
+
+    // Public projection: document must contain public-safe fields only.
+    // Field allowlisting is enforced on create/update; old records need migration.
+    function validPublicProperty(propertyId) {
+      return request.resource.data.keys().hasOnly([
+        'propertyId','title','description','district','block','panchayat','village',
+        'category','classType','area','areaVal','areaUnit','price','priceVal',
+        'road','roadDetails','facing','landmark','image','images','status',
+        'approvalStatus','verificationStatus','verified','createdAt','updatedAt'
+      ])
+      && request.resource.data.propertyId == propertyId
+      && request.resource.data.title is string
+      && request.resource.data.title.size() >= 3
+      && request.resource.data.title.size() <= 200
+      && request.resource.data.priceVal is number
+      && request.resource.data.priceVal > 0
+      && request.resource.data.areaVal is number
+      && request.resource.data.areaVal > 0
+      && request.resource.data.images is list
+      && request.resource.data.images.size() <= 5;
+    }
+
+    // Public listing documents are readable only after approval.
+    match /properties/{propertyId} {
+      allow read: if resource.data.status == 'approved' || activeAdmin();
+      // Writes to the public projection should be server/Admin controlled,
+      // or implemented with a validated owner workflow after schema review.
+      allow create, update: if activeAdmin() && validPublicProperty(propertyId);
+      allow delete: if activeAdmin();
+    }
+
+    // Private seller, owner, agent and document metadata.
+    match /propertyPrivate/{propertyId} {
+      allow read: if activeAdmin()
+        || (signedIn() && resource.data.ownerId == request.auth.uid)
+        || (signedIn() && resource.data.agentId == request.auth.uid);
+      // Creation/editing remains Admin-only in this initial proposal so a
+      // client cannot self-assign ownerId/agentId or inject private document URLs.
+      allow create, update, delete: if activeAdmin();
+    }
+
+    // Rental public projection; no contact phone or exact private address.
+    match /rentals/{rentalId} {
+      allow read: if resource.data.status == 'approved' || activeAdmin();
+      allow create, update, delete: if activeAdmin();
+    }
+
+    match /rentalPrivate/{rentalId} {
+      allow read: if activeAdmin()
+        || (signedIn() && resource.data.ownerId == request.auth.uid)
+        || (signedIn() && resource.data.agentId == request.auth.uid);
+      allow create, update, delete: if activeAdmin();
+    }
+
+    // Keep admin provisioning out-of-band.
+    match /admins/{uid} {
+      allow read: if (signedIn() && request.auth.uid == uid || activeAdmin();
+      allow write: if false;
+    }
+
+    // Existing users/owners/agents, enquiries, reviews, and other collections
+    // need their reviewed Phase 1 rules copied and regression-tested before
+    // this file can become a complete replacement Ruleset.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
