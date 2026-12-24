@@ -83,7 +83,7 @@ describe('Phase 16 local fixture inventory', () => {
     assert.equal(label.occurrences, 2);
   });
   it('rejects unsafe or overly long collection path segments without echoing them', () => {
-    const secret = 'private_user_98765';
+    const secret = 'private_user!98765';
     const result = inventoryFixture({ collections: [{ path: 'properties/' + secret, records: [] }] });
     assert.equal(result.collections[0].path, '[collection-path-redacted]');
     assert.ok(!JSON.stringify(result).includes(secret));
@@ -93,7 +93,7 @@ describe('Phase 16 local fixture inventory', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inventory-privacy-'));
     const fixturePath = path.join(dir, 'fixture.json');
     const secretValue = 'CLI_SECRET_VALUE_84921';
-    const secretPath = 'private_user_84921';
+    const secretPath = 'private_user!84921';
     fs.writeFileSync(fixturePath, JSON.stringify({
       collections: [{ path: 'users/' + secretPath, records: [{ title: secretValue, phone: '5550001234' }] }]
     }));
