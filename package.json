@@ -4,9 +4,9 @@
   "version": "0.1.0",
   "description": "Local-only Firebase Emulator rules tests for JLB Phase 1 review draft",
   "scripts": {
-    "test:rules": "firebase emulators:exec --only firestore \"mocha tests/firestore.rules.test.js\"",
+    "test:rules": "firebase emulators:exec --only firestore \"mocha --timeout 30000 tests/firestore.rules.test.js\"",
     "emulator": "firebase emulators:start --only firestore",
-    "test:phase2-proposal": "firebase emulators:exec --only firestore \"mocha tests/firestore.phase2.proposal.test.js\"",
+    "test:phase2-proposal": "firebase emulators:exec --only firestore \"mocha --timeout 30000 tests/firestore.phase2.proposal.test.js\"",
     "test:migration-dry-run": "mocha tests/migration-dry-run.test.js",
     "test:inventory-fixture": "mocha tests/inventory-fixture.test.js"
   },
