@@ -125,6 +125,20 @@ describe('Phase 16 local fixture inventory', () => {
     assert.ok(!JSON.stringify(result).includes(secret));
     assert.equal(sanitizeCollectionPath('valid_collection/sub_items'), 'valid_collection/sub_items');
   });
+  it('CLI rejection output does not echo malformed record content or fixture path', () => {
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inventory-reject-privacy-'));
+    const fixturePath = path.join(dir, 'private_fixture_name.json');
+    const secret = 'REJECT_SECRET_12345';
+    fs.writeFileSync(fixturePath, JSON.stringify({ collections: [{ path: 'items', records: [secret] }] }));
+    const run = spawnSync(process.execPath, [path.join(__dirname, '../scripts/inventory-fixture.js'), fixturePath], { encoding: 'utf8' });
+    fs.rmSync(dir, { recursive: true, force: true });
+    assert.equal(run.status, 2);
+    const combined = run.stdout + run.stderr;
+    assert.ok(combined.includes('each record must be a plain object'));
+    assert.ok(!combined.includes(secret));
+    assert.ok(!combined.includes(fixturePath));
+    assert.ok(!combined.includes('private_fixture_name'));
+  });
   it('CLI output does not disclose synthetic values or unsafe collection path text', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'inventory-privacy-'));
     const fixturePath = path.join(dir, 'fixture.json');
