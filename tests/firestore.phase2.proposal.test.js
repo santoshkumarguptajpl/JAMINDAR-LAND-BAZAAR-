@@ -69,7 +69,7 @@ beforeEach(async () => {
 });
 
 after(async () => {
-  await testEnv.cleanup();
+  if (testEnv) await testEnv.cleanup();
 });
 
 describe("Phase 2 public/private Rules proposal (isolated draft)", () => {
