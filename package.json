@@ -5,7 +5,8 @@
   "description": "Local-only Firebase Emulator rules tests for JLB Phase 1 review draft",
   "scripts": {
     "test:rules": "firebase emulators:exec --only firestore \"mocha tests/firestore.rules.test.js\"",
-    "emulator": "firebase emulators:start --only firestore"
+    "emulator": "firebase emulators:start --only firestore",
+    "test:phase2-proposal": "firebase emulators:exec --only firestore \"mocha tests/firestore.phase2.proposal.test.js\""
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
