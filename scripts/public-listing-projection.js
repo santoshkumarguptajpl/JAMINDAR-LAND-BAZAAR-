@@ -65,9 +65,8 @@ function projectPublicProperty(source) {
   if (typeof result.areaVal !== 'number' || !Number.isFinite(result.areaVal) || result.areaVal <= 0) {
     throw new Error('Public property areaVal must be a positive finite number');
   }
-  if (result.images !== undefined && (!Array.isArray(result.images) || result.images.length > 5)) {
-    throw new Error('Public property images must be a list of at most five URLs');
-  }
+  validateImageField(result.image, 'property image');
+  validateImageList(result.images, 'property images');
   return result;
 }
 function projectPublicRental(source) {
@@ -79,9 +78,8 @@ function projectPublicRental(source) {
   if (typeof result.deposit !== 'number' || !Number.isFinite(result.deposit) || result.deposit < 0) {
     throw new Error('Public rental deposit must be a non-negative finite number');
   }
-  if (result.imageUrls !== undefined && (!Array.isArray(result.imageUrls) || result.imageUrls.length > 5)) {
-    throw new Error('Public rental imageUrls must be a list of at most five URLs');
-  }
+  validateImageField(result.image, 'rental image');
+  validateImageList(result.imageUrls, 'rental imageUrls');
   return result;
 }
 module.exports = { PROPERTY_PUBLIC_FIELDS, RENTAL_PUBLIC_FIELDS, projectPublicProperty, projectPublicRental, isSafePublicImageUrl };
