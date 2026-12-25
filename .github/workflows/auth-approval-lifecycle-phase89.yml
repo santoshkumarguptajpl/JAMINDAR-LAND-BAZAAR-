@@ -22,8 +22,8 @@ jobs:
           node-version: 22
       - name: Install declared dependencies
         run: npm install --ignore-scripts
-      - name: Run synthetic registration and Admin approval lifecycle suite
-        run: npx mocha --timeout 30000 tests/auth-approval-lifecycle.phase89.test.js
+      - name: Run synthetic registration and Admin approval lifecycle suite in Firestore Emulator
+        run: firebase emulators:exec --only firestore "npx mocha --timeout 30000 tests/auth-approval-lifecycle.phase89.test.js"
       - name: Run full existing security regression suite
         run: npm run test:security-ci
       - name: Capture dependency audit
