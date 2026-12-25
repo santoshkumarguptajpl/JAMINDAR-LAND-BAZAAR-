@@ -24,16 +24,25 @@ jobs:
           node-version: 20
       - name: Install current manifest dependency snapshot
         run: npm install --ignore-scripts
-      - name: Capture audit fix dry-run proposal
+      - name: Capture npm audit fix dry-run text proposal
         shell: bash
         run: |
-          npm audit fix --dry-run --json > audit-fix-dry-run.json || dry_run_exit=$?
-          node -e "const r=require('./audit-fix-dry-run.json'); console.log('Dry-run proposal summary:', JSON.stringify({added:r.added, removed:r.removed, changed:r.changed, audit:r.audit?.metadata?.vulnerabilities})); console.log('Proposal only; package manifest and lockfile must not be auto-committed.');"
+          npm audit fix --dry-run > audit-fix-dry-run.txt 2>&1 || dry_run_exit=$?
+          echo "Dry-run exit code: ${dry_run_exit:-0}"
+          echo "Proposal captured as text because npm may emit non-JSON for dry-run output."
+          tail -n 80 audit-fix-dry-run.txt
+      - name: Capture current dependency audit JSON
+        shell: bash
+        run: |
+          npm audit --json > dependency-audit.json || audit_exit=$?
+          node -e "const r=require('./dependency-audit.json'); console.log('Current audit summary:', JSON.stringify(r.metadata?.vulnerabilities||{}));"
       - name: Verify manifest unchanged by proposal step
         run: git diff --exit-code -- package.json package-lock.json
-      - name: Upload proposal evidence
+      - name: Upload proposal and audit evidence
         uses: actions/upload-artifact@v4
         with:
           name: dependency-remediation-dry-run-proposal
-          path: audit-fix-dry-run.json
+          path: |
+            audit-fix-dry-run.txt
+            dependency-audit.json
           retention-days: 14
