@@ -160,6 +160,25 @@
 }
 /* ===== END MOBILE RESPONSIVE POLISH ===== */
 </style>
+
+<style id="jlb-phase133-visual-layout">
+/* Phase 133: premium hero, search and property-card visual hierarchy */
+.jlb-hero{position:relative;isolation:isolate;overflow:hidden;background-size:cover;background-repeat:no-repeat}
+.jlb-hero:before{content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(115deg,rgba(2,44,34,.94) 0%,rgba(6,78,59,.78) 48%,rgba(2,44,34,.25) 100%)}
+.jlb-hero h1{text-wrap:balance;letter-spacing:-.025em;text-shadow:0 2px 18px rgba(0,0,0,.18)}
+.jlb-search-panel{backdrop-filter:blur(12px);border:1px solid rgba(255,255,255,.7);box-shadow:0 18px 50px rgba(2,44,34,.2)}
+.jlb-search-panel input,.jlb-search-panel select{transition:border-color .18s,box-shadow .18s}
+.jlb-search-panel input:focus,.jlb-search-panel select:focus{outline:none;border-color:#c49a2c;box-shadow:0 0 0 3px rgba(212,175,55,.18)}
+#propertyGridHome{align-items:stretch;gap:18px}
+#propertyGridHome>*{min-width:0;border:1px solid #e6e4d8;border-radius:20px;overflow:hidden;background:#fff;box-shadow:0 5px 18px rgba(6,78,59,.07);transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+#propertyGridHome>*:hover{transform:translateY(-4px);border-color:#d6b65d;box-shadow:0 16px 32px rgba(6,78,59,.14)}
+#propertyGridHome img{max-width:100%;object-fit:cover}
+#propertyGridHome button,#propertyGridHome a{transition:filter .18s,transform .18s}
+#propertyGridHome button:hover,#propertyGridHome a:hover{filter:brightness(1.04)}
+@media(min-width:768px){#propertyGridHome{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media(max-width:767px){.jlb-hero:before{background:linear-gradient(180deg,rgba(2,44,34,.88),rgba(6,78,59,.76))}#propertyGridHome{grid-template-columns:minmax(0,1fr)!important;gap:14px}#propertyGridHome>*{border-radius:17px}}
+@media(prefers-reduced-motion:reduce){#propertyGridHome>*{transition:none}#propertyGridHome>*:hover{transform:none}}
+</style>
 </head>
 
 <body class="bg-[#f8fafc] text-slate-800 antialiased pb-24 md:pb-0">
