@@ -1,0 +1,39 @@
+name: Phase 89 Synthetic Auth and Admin Approval Lifecycle
+
+on:
+  push:
+    branches:
+      - security/auth-approval-lifecycle-phase89
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  auth-approval-emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout isolated lifecycle branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install declared dependencies
+        run: npm install --ignore-scripts
+      - name: Run synthetic registration and Admin approval lifecycle suite
+        run: npx mocha --timeout 30000 tests/auth-approval-lifecycle.phase89.test.js
+      - name: Run full existing security regression suite
+        run: npm run test:security-ci
+      - name: Capture dependency audit
+        run: npm audit --json > phase89-npm-audit.json || true
+      - name: Upload Phase 89 evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase89-auth-approval-lifecycle-evidence
+          path: |
+            phase89-npm-audit.json
+            tests/auth-approval-lifecycle.phase89.test.js
+          if-no-files-found: error
+          retention-days: 14
