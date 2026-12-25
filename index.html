@@ -159,6 +159,17 @@
   header button[onclick="toggleMobileMenu()"] { display:none !important; }
 }
 /* ===== END MOBILE RESPONSIVE POLISH ===== */
+
+    /* Phase 132: premium visual polish — accessible focus, smooth buttons, cards */
+    :root{--jlb-forest:#064e3b;--jlb-emerald:#047857;--jlb-gold:#d8bd68;--jlb-soft:#f0fdf4}
+    button,a,[role="button"]{ -webkit-tap-highlight-color:transparent }
+    button:focus-visible,a:focus-visible,[role="button"]:focus-visible{outline:3px solid #d8bd68;outline-offset:3px;border-radius:10px}
+    button:not(:disabled){transition:transform .18s ease,box-shadow .18s ease,filter .18s ease}
+    button:not(:disabled):active{transform:scale(.98)}
+    .hero-gradient{background:radial-gradient(ellipse at 85% 15%,#f8e6a51f,transparent 35%),linear-gradient(135deg,#022c22 0%,#064e3b 48%,#047857 100%)}
+    .jlb-premium-card,.card-shadow{transition:transform .22s ease,box-shadow .22s ease,border-color .22s ease}
+    .jlb-premium-card:hover,.card-shadow:hover{transform:translateY(-3px);box-shadow:0 16px 36px #064e3b18}
+    @media(prefers-reduced-motion:reduce){*,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}}
 </style>
 </head>
 
