@@ -2464,6 +2464,12 @@ async function setAgentApproval(uid,status) {
     ? "क्या आप इस Agent को Approve करना चाहते हैं? इससे Agent Login Access सक्रिय हो सकता है।"
     : "क्या आप इस Agent को Reject/Deactivate करना चाहते हैं? इससे Agent Login Access बंद हो जाएगा।";
   if (!window.confirm(confirmText)) return;
+  // Prevent rapid repeated clicks from issuing overlapping status writes.
+  if (window.jlbAgentApprovalBusy === true) {
+    alert("एक Agent Approval action पहले से चल रहा है। कृपया प्रतीक्षा करें।");
+    return;
+  }
+  window.jlbAgentApprovalBusy = true;
   try {
     await db.collection("agents").doc(uid).update({
       status,
@@ -2474,6 +2480,8 @@ async function setAgentApproval(uid,status) {
   } catch(error) {
     console.error("Agent approval update error:", error);
     alert("Agent status update नहीं हो पाया। Admin authorization और Firestore Rules जाँचें।");
+  } finally {
+    window.jlbAgentApprovalBusy = false;
   }
 }
 
