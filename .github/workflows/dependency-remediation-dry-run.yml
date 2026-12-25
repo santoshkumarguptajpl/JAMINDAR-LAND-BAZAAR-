@@ -1,0 +1,39 @@
+name: Dependency Remediation Dry-Run Proposal
+
+on:
+  push:
+    branches:
+      - security/dependency-remediation-phase71
+  pull_request:
+    branches:
+      - security/dependency-remediation-phase71
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  remediation-proposal:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout isolated remediation branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Install current manifest dependency snapshot
+        run: npm install --ignore-scripts
+      - name: Capture audit fix dry-run proposal
+        shell: bash
+        run: |
+          npm audit fix --dry-run --json > audit-fix-dry-run.json || dry_run_exit=$?
+          node -e "const r=require('./audit-fix-dry-run.json'); console.log('Dry-run proposal summary:', JSON.stringify({added:r.added, removed:r.removed, changed:r.changed, audit:r.audit?.metadata?.vulnerabilities})); console.log('Proposal only; package manifest and lockfile must not be auto-committed.');"
+      - name: Verify manifest unchanged by proposal step
+        run: git diff --exit-code -- package.json package-lock.json
+      - name: Upload proposal evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-remediation-dry-run-proposal
+          path: audit-fix-dry-run.json
+          retention-days: 14
