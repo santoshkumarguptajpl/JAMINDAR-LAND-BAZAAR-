@@ -2529,14 +2529,14 @@ function renderAdminTable() {
         <td class="p-3.5"><div class="font-bold">${safe.seller}</div><a href="tel:${safe.phone}" class="text-blue-600">${safe.phone}</a></td>
         <td class="p-3.5"><span class="text-[10px] font-extrabold uppercase px-2.5 py-1 rounded-full border ${statusColors[p.status] || "bg-slate-100"}">${escapeHtml(p.status)}</span></td>
         <td class="p-3.5 text-center">
-          <button onclick="toggleVerification('${p.id}',${!p.verified})" class="text-[10px] font-bold px-2 py-1 rounded-lg border ${p.verified ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600"}">${p.verified ? "✓ Verified" : "Unverified"}</button>
+          <button data-admin-action="property-verify" data-record-id="${escapeHtml(p.id)}" data-next-state="${!p.verified}" class="text-[10px] font-bold px-2 py-1 rounded-lg border ${p.verified ? "bg-emerald-600 text-white" : "bg-slate-100 text-slate-600"}">${p.verified ? "✓ Verified" : "Unverified"}</button>
         </td>
         <td class="p-3.5 text-right whitespace-nowrap">
-          <button onclick="viewPropertyModal('${p.id}')" class="bg-slate-700 text-white px-2 py-1 rounded text-[11px] font-bold">View</button>
-          <button onclick="openAdminEditProperty('${p.id}')" class="bg-blue-700 text-white px-2 py-1 rounded text-[11px] font-bold">Edit</button>
-          ${p.status !== "approved" ? `<button onclick="updatePropertyStatus('${p.id}','approved')" class="bg-emerald-600 text-white px-2 py-1 rounded text-[11px] font-bold">Approve</button>` : ""}
-          ${p.status !== "rejected" ? `<button onclick="updatePropertyStatus('${p.id}','rejected')" class="bg-amber-600 text-white px-2 py-1 rounded text-[11px] font-bold">Reject</button>` : ""}
-          <button onclick="deleteProperty('${p.id}')" class="bg-rose-600 text-white px-2 py-1 rounded text-[11px] font-bold">Delete</button>
+          <button data-admin-action="property-view" data-record-id="${escapeHtml(p.id)}" class="bg-slate-700 text-white px-2 py-1 rounded text-[11px] font-bold">View</button>
+          <button data-admin-action="property-edit" data-record-id="${escapeHtml(p.id)}" class="bg-blue-700 text-white px-2 py-1 rounded text-[11px] font-bold">Edit</button>
+          ${p.status !== "approved" ? `<button data-admin-action="property-status" data-record-id="${escapeHtml(p.id)}" data-next-status="approved" class="bg-emerald-600 text-white px-2 py-1 rounded text-[11px] font-bold">Approve</button>` : ""}
+          ${p.status !== "rejected" ? `<button data-admin-action="property-status" data-record-id="${escapeHtml(p.id)}" data-next-status="rejected" class="bg-amber-600 text-white px-2 py-1 rounded text-[11px] font-bold">Reject</button>` : ""}
+          <button data-admin-action="property-delete" data-record-id="${escapeHtml(p.id)}" class="bg-rose-600 text-white px-2 py-1 rounded text-[11px] font-bold">Delete</button>
         </td>
       </tr>
     `;
@@ -2611,6 +2611,14 @@ document.addEventListener("click", async event => {
     const status = button.dataset.nextStatus;
     if (["approved", "rejected"].includes(status)) return moderateReview(id, status);
   }
+  if (action === "property-verify") return toggleVerification(id, button.dataset.nextState === "true");
+  if (action === "property-view") return viewPropertyModal(id);
+  if (action === "property-edit") return openAdminEditProperty(id);
+  if (action === "property-status") {
+    const status = button.dataset.nextStatus;
+    if (["approved", "rejected"].includes(status)) return updatePropertyStatus(id, status);
+  }
+  if (action === "property-delete") return deleteProperty(id);
 });
 
 /* ---------- CUSTOMER PROPERTY ENQUIRIES ---------- */
