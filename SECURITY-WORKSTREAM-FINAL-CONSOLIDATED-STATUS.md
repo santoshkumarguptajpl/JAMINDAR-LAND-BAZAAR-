@@ -76,3 +76,13 @@ Repository-only planning and synthetic regression coverage are advanced and comm
 - Repository CI is verified passing for these commits. This does not certify production security or live Firebase settings.
 
 **Production remains NO-GO / NOT READY.** Public/private split integration, trusted server/Admin publication, deployed Auth/Storage and Rules review, live schema inventory, migration, backup/restore/rollback and owner authorization are still outstanding.
+
+
+## Phase 61 — CI finality and integration readiness (2026-12-25)
+- Report: `PHASE-61-CI-FINALITY-AND-INTEGRATION-READINESS-REVIEW.md`
+- Report commit: `fe2fd969c95dd099e857a5457f9f8635b23814e4`
+- On Phase 60 report commit `ec273cd9168a3b2b001ccd9cbdba4ba81cafd4e3`, consolidated CI #6 (`51702377225`), Firestore emulator #113 (`51702377249`), public projection #16 (`51702377255`), and migration gate #35 (`51702377246`) all reached **SUCCESS**.
+- Source review reconfirms projection helper is allowlist data shaping only, not trusted publication authorization and not integrated into current marketplace read/write paths.
+- Integration requires a reconciled source schema + all intake, owner/agent/Admin, enquiry, rental and public read workflows before safe implementation. No production data or configuration touched.
+
+**Production remains NO-GO / NOT READY.** Verified branch CI is not live-site privacy/security certification.
