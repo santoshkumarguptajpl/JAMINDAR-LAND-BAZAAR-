@@ -1,0 +1,55 @@
+name: Tar Dependency Analysis Phase 80
+
+on:
+  push:
+    branches:
+      - security/tar-dependency-analysis-phase80
+    paths:
+      - .github/workflows/tar-dependency-analysis-phase80.yml
+      - PHASE-80-TAR-DEPENDENCY-ANALYSIS.md
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-tree:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install declared dependencies
+        run: npm install --ignore-scripts
+      - name: Show npm dependency path for tar
+        run: npm explain tar > tar-dependency-path.txt || true
+      - name: Capture npm audit JSON
+        run: npm audit --json > tar-dependency-audit.json || true
+      - name: Summarize tar package instances and parent chains
+        run: |
+          node <<'NODE'
+          const fs = require('fs');
+          const audit = JSON.parse(fs.readFileSync('tar-dependency-audit.json', 'utf8'));
+          const out = [];
+          for (const [name, item] of Object.entries(audit.vulnerabilities || {})) {
+            if (name === 'tar' || (item.via || []).some(v => typeof v === 'object' && v.name === 'tar')) {
+              out.push({name, severity:item.severity, direct:item.isDirect, range:item.range,
+                fixAvailable:item.fixAvailable, via:item.via, nodes:item.nodes});
+            }
+          }
+          fs.writeFileSync('tar-audit-summary.json', JSON.stringify(out, null, 2));
+          console.log(JSON.stringify(out, null, 2));
+          NODE
+      - name: Upload dependency tree evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase80-tar-dependency-evidence
+          path: |
+            tar-dependency-path.txt
+            tar-dependency-audit.json
+            tar-audit-summary.json
+            package-lock.json
+          if-no-files-found: error
+          retention-days: 14
