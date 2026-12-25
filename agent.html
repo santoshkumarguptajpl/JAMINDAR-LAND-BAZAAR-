@@ -202,10 +202,20 @@
       const district = document.getElementById('regDistrict').value.trim();
       const pass = document.getElementById('regPass').value.trim();
 
-      if (phone.length !== 10) return alert('कृपया 10 अंकों का वैध मोबाइल नंबर दर्ज करें!');
-      if (pass.length < 4) return alert('पासवर्ड कम से कम 4 अक्षरों/अंकों का होना चाहिए!');
+      if (!/^\d{10}$/.test(phone)) return alert('कृपया 10 अंकों का वैध मोबाइल नंबर दर्ज करें!');
+      if (!name || name.length > 100) return alert('नाम दर्ज करें (अधिकतम 100 अक्षर)।');
+      if (!district || district.length > 100) return alert('कृपया वैध जिला दर्ज करें (अधिकतम 100 अक्षर)।');
+      if (pass.length < 8) return alert('पासवर्ड कम से कम 8 अक्षरों/अंकों का होना चाहिए!');
 
-      let agentsDb = JSON.parse(localStorage.getItem('jlb_agents_db') || '{}');
+      let agentsDb;
+      try {
+        agentsDb = JSON.parse(localStorage.getItem('jlb_agents_db') || '{}');
+      } catch (error) {
+        return alert('रजिस्टर्ड एजेंट डेटा पढ़ने में समस्या है। कृपया डेटा साफ करके या सहायता लेकर पुनः प्रयास करें।');
+      }
+      if (!agentsDb || typeof agentsDb !== 'object' || Array.isArray(agentsDb)) {
+        return alert('एजेंट रिकॉर्ड डेटा अमान्य है।');
+      }
       if (agentsDb[phone]) {
         return alert('यह मोबाइल नंबर पहले से रजिस्टर्ड है! कृपया लॉगिन करें।');
       }
@@ -236,10 +246,20 @@
       const phone = document.getElementById('loginPhone').value.trim();
       const pass = document.getElementById('loginPass').value.trim();
 
-      let agentsDb = JSON.parse(localStorage.getItem('jlb_agents_db') || '{}');
+      if (!/^\d{10}$/.test(phone) || !pass) return alert('मोबाइल नंबर और पासवर्ड सही तरीके से दर्ज करें।');
+
+      let agentsDb;
+      try {
+        agentsDb = JSON.parse(localStorage.getItem('jlb_agents_db') || '{}');
+      } catch (error) {
+        return alert('एजेंट डेटा पढ़ने में समस्या है। कृपया पुनः प्रयास करें।');
+      }
+      if (!agentsDb || typeof agentsDb !== 'object' || Array.isArray(agentsDb)) {
+        return alert('एजेंट रिकॉर्ड डेटा अमान्य है।');
+      }
       const agent = agentsDb[phone];
 
-      if (!agent || agent.password !== pass) {
+      if (!agent || typeof agent !== 'object' || agent.phone !== phone || typeof agent.password !== 'string' || agent.password !== pass) {
         return alert('मोबाइल नंबर या पासवर्ड गलत है!');
       }
 
