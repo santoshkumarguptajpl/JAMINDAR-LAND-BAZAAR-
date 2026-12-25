@@ -1,0 +1,45 @@
+name: Phase 91 Synthetic Public Private Projection Regression
+
+on:
+  push:
+    branches:
+      - security/public-private-projection-phase91
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  projection-privacy:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout isolated Phase 91 branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install declared dependencies
+        run: npm install --ignore-scripts
+      - name: Run Phase 91 adversarial projection privacy tests
+        run: npx mocha --timeout 30000 tests/public-private-projection.phase91.test.js
+      - name: Run existing projection suite
+        run: npx mocha --timeout 30000 tests/public-listing-projection.test.js
+      - name: Run trusted publication boundary emulator suite
+        run: npx firebase emulators:exec --only firestore "npx mocha --timeout 30000 tests/trusted-publication-boundary.phase90.test.js"
+      - name: Run full security regression suite
+        run: npm run test:security-ci
+      - name: Capture dependency audit
+        run: npm audit --json > phase91-npm-audit.json || true
+      - name: Upload Phase 91 evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase91-public-private-projection-evidence
+          path: |
+            phase91-npm-audit.json
+            tests/public-private-projection.phase91.test.js
+            tests/public-listing-projection.test.js
+            scripts/public-listing-projection.js
+          if-no-files-found: error
+          retention-days: 14
