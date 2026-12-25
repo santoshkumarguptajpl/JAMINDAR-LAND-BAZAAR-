@@ -2488,14 +2488,23 @@ async function setAgentApproval(uid,status) {
 async function requireActiveAdmin() {
   const user = auth.currentUser;
   if (!user) { alert("Admin login required."); return false; }
-  await user.reload();
-  if (!user.emailVerified) { alert("Admin Email verify करना आवश्यक है।"); return false; }
   try {
+    await user.reload();
+    if (auth.currentUser?.uid !== user.uid) {
+      alert("Admin Session बदल गया है। कृपया फिर से Login करें।");
+      return false;
+    }
+    if (!user.emailVerified) { alert("Admin Email verify करना आवश्यक है।"); return false; }
     const doc = await db.collection("admins").doc(user.uid).get();
-    if (!doc.exists || doc.data().active !== true) { alert("यह Account Admin के रूप में authorized नहीं है।"); return false; }
-    return true;
+    if (!doc.exists || doc.data().active !== true) {
+      alert("यह Account Admin के रूप में authorized नहीं है।");
+      return false;
+    }
+    return auth.currentUser?.uid === user.uid;
   } catch(error) {
-    console.error(error); alert("Admin authorization check failed: " + error.message); return false;
+    console.error("Admin authorization check error:", error);
+    alert("Admin authorization check failed। Internet, Login और Firestore Rules जाँचें।");
+    return false;
   }
 }
 
