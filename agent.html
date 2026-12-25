@@ -129,7 +129,37 @@
 
   </main>
 
+  <!-- Firebase compat SDK: Phase 106 scaffolding only; Auth flows are not switched yet. -->
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-app-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-auth-compat.js"></script>
+  <script src="https://www.gstatic.com/firebasejs/9.23.0/firebase-firestore-compat.js"></script>
   <script>
+    // Firebase initialization is isolated and guarded; legacy local login remains active in this phase.
+    window.jlbFirebase = window.jlbFirebase || { ready: false, auth: null, db: null, error: null };
+    (function initJlbAgentFirebase() {
+      try {
+        if (!window.firebase || typeof firebase.initializeApp !== 'function') {
+          throw new Error('Firebase SDK उपलब्ध नहीं है।');
+        }
+        const config = {
+          apiKey: "AIzaSyDlgpoDePEXHgJcvcAU0aBakVexwGTAqYA",
+          authDomain: "jamindar-land-bazaar.firebaseapp.com",
+          projectId: "jamindar-land-bazaar",
+          storageBucket: "jamindar-land-bazaar.firebasestorage.app",
+          messagingSenderId: "608702998809",
+          appId: "1:608702998809:web:6a25f6b8d177e31ba27d88",
+          measurementId: "G-4WSSGYP88"
+        };
+        const existingApp = firebase.apps.find(app => app.name === '[DEFAULT]');
+        const app = existingApp || firebase.initializeApp(config);
+        window.jlbFirebase.auth = app.auth();
+        window.jlbFirebase.db = app.firestore();
+        window.jlbFirebase.ready = true;
+      } catch (error) {
+        window.jlbFirebase.error = error;
+        console.error('Agent Portal Firebase initialization failed:', error);
+      }
+    })();
     let currentAgent = null;
 
     // पेज लोड होने पर चेक करें कि पहले से लॉगिन है या नहीं
