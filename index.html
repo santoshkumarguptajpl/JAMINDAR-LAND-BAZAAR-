@@ -1492,7 +1492,10 @@ function renderGrids(items) {
   const allGrid = document.getElementById("propertyGridAll");
   const empty = '<p class="col-span-full text-center py-10 text-slate-400">कोई स्वीकृत प्रॉपर्टी नहीं मिली।</p>';
 
-  if (homeGrid) homeGrid.innerHTML = items.length ? items.slice(0,6).map(buildCard).join("") : empty;
+  if (homeGrid) {
+    homeGrid.innerHTML = items.length ? items.slice(0,6).map(buildCard).join("") : empty;
+    homeGrid.dataset.jlbListingLoaded = "1";
+  }
   if (allGrid) allGrid.innerHTML = items.length ? items.map(buildCard).join("") : empty;
 }
 
