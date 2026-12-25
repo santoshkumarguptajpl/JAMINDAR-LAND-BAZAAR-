@@ -1338,6 +1338,10 @@ function listenToApprovedProperties() {
   if (unsubscribePublic) unsubscribePublic();
   if (publicLoadFallbackTimer) clearTimeout(publicLoadFallbackTimer);
 
+  // Render demo cards immediately while Firestore connects, so the public
+  // listings area never waits on Firebase before showing its initial UI.
+  renderPublicViews();
+
   // Do not leave the public listings grid spinning forever if Firebase
   // never returns its first snapshot (offline, blocked network, or SDK issue).
   publicLoadFallbackTimer = setTimeout(() => {
