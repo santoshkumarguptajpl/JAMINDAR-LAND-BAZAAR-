@@ -1217,6 +1217,7 @@ const db = firebase.firestore();
 const auth = firebase.auth();
 
 let allPropertiesMaster = [];
+let publicLoadFallbackTimer = null;
 let currentAdminTab = "ALL";
 let unsubscribePublic = null;
 let unsubscribeAdmin = null;
@@ -1335,15 +1336,37 @@ function normalizeProperty(doc) {
 
 function listenToApprovedProperties() {
   if (unsubscribePublic) unsubscribePublic();
+  if (publicLoadFallbackTimer) clearTimeout(publicLoadFallbackTimer);
+
+  // Do not leave the public listings grid spinning forever if Firebase
+  // never returns its first snapshot (offline, blocked network, or SDK issue).
+  publicLoadFallbackTimer = setTimeout(() => {
+    const grid = document.getElementById("propertyGridHome");
+    if (!grid || grid.querySelector("[data-jlb-listing-loaded='1']")) return;
+    renderPublicViews();
+    const note = document.createElement("div");
+    note.dataset.jlbListingTimeout = "1";
+    note.className = "col-span-full text-center text-[11px] text-amber-700 mb-3";
+    note.innerText = "Firebase से जमीन का डेटा अभी नहीं मिला। अस्थायी उदाहरण लिस्टिंग दिखाई जा रही है; पुराने रिकॉर्ड सुरक्षित हैं। नेटवर्क/Firestore अनुमति जाँचें।";
+    grid.prepend(note);
+  }, 10000);
 
   unsubscribePublic = db.collection("properties")
     .where("status","==","approved")
     .onSnapshot(snapshot => {
+      if (publicLoadFallbackTimer) {
+        clearTimeout(publicLoadFallbackTimer);
+        publicLoadFallbackTimer = null;
+      }
       allPropertiesMaster = snapshot.docs.map(normalizeProperty);
       allPropertiesMaster.sort((a,b) => b.createdAt - a.createdAt);
       renderPublicViews();
       renderAgentTable();
     }, error => {
+      if (publicLoadFallbackTimer) {
+        clearTimeout(publicLoadFallbackTimer);
+        publicLoadFallbackTimer = null;
+      }
       console.error("Public Firestore Error:", error);
       renderPublicViews();
       const grid = document.getElementById("propertyGridHome");
