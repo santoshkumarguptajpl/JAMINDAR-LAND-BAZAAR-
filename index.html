@@ -3147,7 +3147,7 @@ const JLB_TEXT_ORIGINAL = new WeakMap();
 const JLB_ATTR_ORIGINAL = new WeakMap();
 function jlbTranslateValue(original, lang){
   // Normalize the known mobile-menu typo before bilingual translation.
-  const value = String(original ?? '').replace(/है की संपत्ति/g, 'किराये की संपत्ति');
+  const value = String(original ?? '').replace(/है की संपत्ति/g, 'किराये की संपत्ति').replace(/हायर पर दी गई/g, 'किराये पर दी गई');
   const trimmed = value.trim();
   if (!trimmed) return value;
   const translated = lang === 'en'
