@@ -1,0 +1,41 @@
+name: Dependency Lockfile Reproducibility Snapshot
+
+on:
+  push:
+    branches:
+      - security/agent-firebase-auth-migration
+  pull_request:
+    branches:
+      - security/agent-firebase-auth-migration
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lockfile-snapshot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Generate lockfile without changing package manifest
+        run: npm install --package-lock-only --ignore-scripts
+      - name: Verify lockfile can install the resolved dependency tree
+        run: npm ci --ignore-scripts
+      - name: Generate dependency audit evidence
+        shell: bash
+        run: |
+          npm audit --json > dependency-audit-lock-snapshot.json || audit_exit=$?
+          node -e "const r=require('./dependency-audit-lock-snapshot.json'); const v=r.metadata?.vulnerabilities||{}; console.log('Lockfile audit:', JSON.stringify(v)); console.log('Snapshot is evidence only; no automatic package upgrades or production changes.');"
+      - name: Upload generated lockfile and audit evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-lockfile-review-snapshot
+          path: |
+            package-lock.json
+            dependency-audit-lock-snapshot.json
+          retention-days: 14
