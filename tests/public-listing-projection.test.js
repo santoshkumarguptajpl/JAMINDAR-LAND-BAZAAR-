@@ -1,0 +1,71 @@
+const assert = require('node:assert/strict');
+const {
+  projectPublicProperty,
+  projectPublicRental
+} = require('../scripts/public-listing-projection');
+
+const propertyFixture = (extra = {}) => ({
+  propertyId: 'SYNTH-PROP-001', title: 'Synthetic public plot', description: 'Sample only',
+  district: 'Synthetic District', block: 'Sample Block', panchayat: '', village: 'Sample Village',
+  category: 'Residential', classType: 'General', area: '10 Decimal', areaVal: 10,
+  areaUnit: 'Decimal', price: '₹ 100000', priceVal: 100000, road: 'Sample Road',
+  roadDetails: '', facing: 'North', landmark: 'Sample Landmark',
+  image: 'https://example.test/public-image.jpg', images: [],
+  status: 'approved', approvalStatus: 'approved', verificationStatus: 'admin-approved',
+  verified: false, createdAt: '2026-12-25T00:00:00Z', updatedAt: '2026-12-25T00:00:00Z',
+  sellerPhone: '0000000000', sellerEmail: 'synthetic@example.test',
+  khata: 'PRIVATE-KHATA', plot: 'PRIVATE-PLOT', ownerId: 'synthetic-owner-uid',
+  agentId: 'synthetic-agent-uid', adminId: 'synthetic-admin-uid',
+  documents: ['https://example.test/private-deed.pdf'], exactAddress: 'Private sample address',
+  consentAudit: { accepted: true }, ...extra
+});
+const rentalFixture = (extra = {}) => ({
+  rentalId: 'SYNTH-RENT-001', type: 'House', title: 'Synthetic rental home',
+  description: 'Sample only', district: 'Synthetic District', location: 'Sample locality',
+  locality: 'Sample area', rent: 5000, deposit: 10000, area: '500 Sq Ft',
+  furnishing: 'Unfurnished', parking: 'Not specified', availableFrom: '2027-01-01',
+  image: 'https://example.test/rental-image.jpg', imageUrls: [],
+  status: 'approved', approvalStatus: 'approved', verificationStatus: 'admin-approved',
+  verified: false, createdAt: '2026-12-25T00:00:00Z', updatedAt: '2026-12-25T00:00:00Z',
+  contactName: 'Private Contact', contactPhone: '0000000000',
+  ownerId: 'synthetic-owner-uid', agentId: 'synthetic-agent-uid',
+  adminId: 'synthetic-admin-uid', address: 'Private exact address',
+  privateNotes: 'Synthetic internal note', ...extra
+});
+describe('public listing projection helper (synthetic fixtures only)', () => {
+  it('strips private property contact, parcel, authorization and document fields', () => {
+    const result = projectPublicProperty(propertyFixture());
+    for (const key of ['sellerPhone','sellerEmail','khata','plot','ownerId','agentId',
+      'adminId','documents','exactAddress','consentAudit']) assert.equal(key in result, false);
+    assert.equal(result.propertyId, 'SYNTH-PROP-001');
+    assert.equal(result.status, 'approved');
+  });
+  it('strips private rental contact, exact address and authorization fields', () => {
+    const result = projectPublicRental(rentalFixture());
+    for (const key of ['contactName','contactPhone','ownerId','agentId','adminId',
+      'address','privateNotes']) assert.equal(key in result, false);
+    assert.equal(result.rentalId, 'SYNTH-RENT-001');
+  });
+  it('rejects pending property or rental records from public projection', () => {
+    assert.throws(() => projectPublicProperty(propertyFixture({status:'pending'})), /approved/);
+    assert.throws(() => projectPublicRental(rentalFixture({approvalStatus:'pending'})), /approved/);
+  });
+  it('rejects invalid property price/area and invalid rental rent/deposit', () => {
+    assert.throws(() => projectPublicProperty(propertyFixture({priceVal:-1})), /priceVal/);
+    assert.throws(() => projectPublicProperty(propertyFixture({areaVal:0})), /areaVal/);
+    assert.throws(() => projectPublicRental(rentalFixture({rent:NaN})), /rent/);
+    assert.throws(() => projectPublicRental(rentalFixture({deposit:-2})), /deposit/);
+  });
+  it('rejects malformed IDs, titles, and overlong image lists', () => {
+    assert.throws(() => projectPublicProperty(propertyFixture({propertyId:''})), /identifier/);
+    assert.throws(() => projectPublicRental(rentalFixture({title:'No'})), /title/);
+    assert.throws(() => projectPublicProperty(propertyFixture({images:Array(6).fill('https://example.test/img')})), /five/);
+    assert.throws(() => projectPublicRental(rentalFixture({imageUrls:Array(6).fill('https://example.test/img')})), /five/);
+  });
+  it('does not mutate the source object', () => {
+    const source = propertyFixture();
+    const before = JSON.stringify(source);
+    projectPublicProperty(source);
+    assert.equal(JSON.stringify(source), before);
+  });
+});
