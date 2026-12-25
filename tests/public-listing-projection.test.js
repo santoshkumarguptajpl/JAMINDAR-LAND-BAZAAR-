@@ -1,7 +1,8 @@
 const assert = require('node:assert/strict');
 const {
   projectPublicProperty,
-  projectPublicRental
+  projectPublicRental,
+  isSafePublicImageUrl
 } = require('../scripts/public-listing-projection');
 
 const propertyFixture = (extra = {}) => ({
