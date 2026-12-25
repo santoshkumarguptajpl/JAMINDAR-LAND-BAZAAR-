@@ -1653,7 +1653,7 @@ Location: ${location || "-"}
     button.type =
       "button";
 
-    button.innerHTML =
+    button.textContent =
       "🤖";
 
     button.setAttribute(
