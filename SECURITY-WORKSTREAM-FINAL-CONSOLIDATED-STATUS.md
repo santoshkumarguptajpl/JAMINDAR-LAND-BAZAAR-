@@ -86,3 +86,14 @@ Repository-only planning and synthetic regression coverage are advanced and comm
 - Integration requires a reconciled source schema + all intake, owner/agent/Admin, enquiry, rental and public read workflows before safe implementation. No production data or configuration touched.
 
 **Production remains NO-GO / NOT READY.** Verified branch CI is not live-site privacy/security certification.
+
+
+## Phase 62 — Public image URL validation hardening (2026-12-25)
+- Report: `PHASE-62-PUBLIC-IMAGE-URL-VALIDATION-HARDENING.md`
+- Report commit: `8e6b09e312e2c06b60df9ca9163cb98a48c5ace1`
+- Projection helper update: `6d64093c7c0893a3789490dad06a727ba77de6e7`
+- Synthetic URL safety tests: `c845a03243efcd2d3dd6b9090bbcf6248d3822ef`
+- Added HTTPS-only, URL credential rejection, localhost/private IPv4 rejection, max URL length and image-list size checks to public property/rental projection helper.
+- This helper is still not integrated into the live marketplace; tests/CI on these commits pending final verification at report time.
+
+**Production remains NO-GO / NOT READY.** This is branch-side defense-in-depth only; it does not validate image content, restrict to owner-approved CDN hosts, protect live private documents or authorize public publication.
