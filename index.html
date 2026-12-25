@@ -2025,11 +2025,11 @@ async function loadRentalsForAdmin(){
       <td class="p-3.5">${escapeHtml(r.listedByRole||"-")}<div class="text-[10px]">${escapeHtml(r.contactName||"")}</div></td>
       <td class="p-3.5"><span class="px-2 py-1 rounded-full text-[10px] font-bold ${r.status==="approved"?"bg-emerald-100 text-emerald-800":r.status==="rejected"?"bg-rose-100 text-rose-800":"bg-amber-100 text-amber-800"}">${escapeHtml((r.status||"pending").toUpperCase())}</span></td>
       <td class="p-3.5 text-right whitespace-nowrap">
-        <button onclick="openAdminEditRental('${escapeHtml(r.id)}')" class="bg-blue-700 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold">Edit</button>
-        <button onclick="toggleRentalVerification('${escapeHtml(r.id)}',${!r.verified})" class="${r.verified?'bg-emerald-600 text-white':'bg-slate-200 text-slate-700'} px-2.5 py-1.5 rounded-lg text-[10px] font-bold">${r.verified?'✓ Verified':'Unverified'}</button>
-        <button onclick="setRentalStatus('${escapeHtml(r.id)}','approved')" class="bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold">Approve</button>
-        <button onclick="setRentalStatus('${escapeHtml(r.id)}','rejected')" class="bg-rose-600 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold ml-1">Reject</button>
-        <button onclick="setRentalStatus('${escapeHtml(r.id)}','rented')" class="bg-slate-700 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold ml-1">Rented</button>
+        <button data-admin-action="rental-edit" data-record-id="${escapeHtml(r.id)}" class="bg-blue-700 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold">Edit</button>
+        <button data-admin-action="rental-verify" data-record-id="${escapeHtml(r.id)}" data-next-state="${!r.verified}" class="${r.verified?'bg-emerald-600 text-white':'bg-slate-200 text-slate-700'} px-2.5 py-1.5 rounded-lg text-[10px] font-bold">${r.verified?'✓ Verified':'Unverified'}</button>
+        <button data-admin-action="rental-status" data-record-id="${escapeHtml(r.id)}" data-next-status="approved" class="bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold">Approve</button>
+        <button data-admin-action="rental-status" data-record-id="${escapeHtml(r.id)}" data-next-status="rejected" class="bg-rose-600 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold ml-1">Reject</button>
+        <button data-admin-action="rental-status" data-record-id="${escapeHtml(r.id)}" data-next-status="rented" class="bg-slate-700 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold ml-1">Rented</button>
       </td>
     </tr>`).join("");
   }catch(error){console.error(error);tbody.innerHTML='<tr><td colspan="7" class="p-6 text-center text-rose-500">Rental data load नहीं हुआ। Firestore Rules जाँचें।</td></tr>';}
@@ -2583,7 +2583,7 @@ async function loadReviewsForAdmin(){
     const snap=await db.collection('siteReviews').limit(100).get();
     const rows=snap.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>{const at=a.createdAt&&a.createdAt.toMillis?a.createdAt.toMillis():0,bt=b.createdAt&&b.createdAt.toMillis?b.createdAt.toMillis():0;return bt-at;});
     if(!rows.length){box.innerHTML='<p class="p-4 text-sm text-slate-500">अभी कोई समीक्षा नहीं है।</p>';return;}
-    box.innerHTML=rows.map(r=>`<article class="p-4 flex flex-col md:flex-row md:items-start justify-between gap-3"><div class="flex-1 min-w-0"><div class="flex flex-wrap items-center gap-2"><strong>${escapeHtml(r.name||'Visitor')}</strong><span class="text-amber-500">${'★'.repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))}</span><span class="text-[10px] px-2 py-1 rounded-full ${r.status==='approved'?'bg-emerald-100 text-emerald-800':r.status==='rejected'?'bg-rose-100 text-rose-800':'bg-amber-100 text-amber-800'}">${escapeHtml(r.status||'pending')}</span></div><p class="text-sm text-slate-600 mt-2 whitespace-pre-wrap break-words">${escapeHtml(r.comment||'')}</p></div><div class="flex gap-2 shrink-0">${r.status==='approved'?'':`<button onclick="moderateReview('${r.id}','approved')" class="px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold">Approve</button>`}<button onclick="moderateReview('${r.id}','rejected')" class="px-3 py-2 rounded-lg bg-rose-100 text-rose-800 text-xs font-bold">Reject</button></div></article>`).join('');
+    box.innerHTML=rows.map(r=>`<article class="p-4 flex flex-col md:flex-row md:items-start justify-between gap-3"><div class="flex-1 min-w-0"><div class="flex flex-wrap items-center gap-2"><strong>${escapeHtml(r.name||'Visitor')}</strong><span class="text-amber-500">${'★'.repeat(Math.max(0,Math.min(5,Number(r.rating)||0)))}</span><span class="text-[10px] px-2 py-1 rounded-full ${r.status==='approved'?'bg-emerald-100 text-emerald-800':r.status==='rejected'?'bg-rose-100 text-rose-800':'bg-amber-100 text-amber-800'}">${escapeHtml(r.status||'pending')}</span></div><p class="text-sm text-slate-600 mt-2 whitespace-pre-wrap break-words">${escapeHtml(r.comment||'')}</p></div><div class="flex gap-2 shrink-0">${r.status==='approved'?'':`<button data-admin-action="review-status" data-record-id="${escapeHtml(r.id)}" data-next-status="approved" class="px-3 py-2 rounded-lg bg-emerald-700 text-white text-xs font-bold">Approve</button>`}<button data-admin-action="review-status" data-record-id="${escapeHtml(r.id)}" data-next-status="rejected" class="px-3 py-2 rounded-lg bg-rose-100 text-rose-800 text-xs font-bold">Reject</button></div></article>`).join('');
     setSiteLanguage(document.body.dataset.language||'hi');
   }catch(err){console.error('Admin review load failed',err);box.innerHTML='<p class="p-4 text-sm text-rose-600">समीक्षाएँ लोड नहीं हुईं। Firebase Security Rules जाँचें।</p>';}
 }
@@ -2592,6 +2592,26 @@ async function moderateReview(id,status){
   try{await db.collection('siteReviews').doc(id).update({status,moderatedAt:firebase.firestore.FieldValue.serverTimestamp(),moderatedBy:auth.currentUser.uid});await loadReviewsForAdmin();await loadPublicReviews();}
   catch(err){console.error(err);alert('Review status update failed. Firebase Security Rules जाँचें।');}
 }
+
+
+// Delegated admin actions: IDs stay in data attributes, not executable inline JS.
+document.addEventListener("click", async event => {
+  const button = event.target.closest("button[data-admin-action]");
+  if (!button) return;
+  const id = button.dataset.recordId;
+  const action = button.dataset.adminAction;
+  if (!id) return;
+  if (action === "rental-edit") return openAdminEditRental(id);
+  if (action === "rental-verify") return toggleRentalVerification(id, button.dataset.nextState === "true");
+  if (action === "rental-status") {
+    const status = button.dataset.nextStatus;
+    if (["approved", "rejected", "rented"].includes(status)) return setRentalStatus(id, status);
+  }
+  if (action === "review-status") {
+    const status = button.dataset.nextStatus;
+    if (["approved", "rejected"].includes(status)) return moderateReview(id, status);
+  }
+});
 
 /* ---------- CUSTOMER PROPERTY ENQUIRIES ---------- */
 function setEnquiryMessage(message, ok=false){
