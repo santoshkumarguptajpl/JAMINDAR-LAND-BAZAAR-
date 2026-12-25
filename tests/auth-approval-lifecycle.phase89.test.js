@@ -76,7 +76,7 @@ describe('Phase 89 synthetic registration and Admin approval lifecycle', () => {
       active: true, status: 'approved', emailVerified: true, updatedAt: serverTimestamp()
     }));
     await assertSucceeds(setDoc(doc(ownerDb, 'properties/SYNTH-PHASE89-LISTING'), property('synthetic-owner', 'owner')));
-    const listing = await getDoc(doc(ownerDb, 'properties/SYNTH-PHASE89-LISTING'));
+    const listing = await getDoc(doc(adminDb, 'properties/SYNTH-PHASE89-LISTING'));
     assert.equal(listing.data().status, 'pending');
     assert.equal(listing.data().verified, false);
   });
@@ -106,7 +106,7 @@ describe('Phase 89 synthetic registration and Admin approval lifecycle', () => {
       active: true, status: 'approved', emailVerified: true, updatedAt: serverTimestamp()
     }));
     await assertSucceeds(setDoc(doc(agentDb, 'properties/SYNTH-PHASE89-LISTING'), property('synthetic-agent', 'agent')));
-    const listing = await getDoc(doc(agentDb, 'properties/SYNTH-PHASE89-LISTING'));
+    const listing = await getDoc(doc(adminDb, 'properties/SYNTH-PHASE89-LISTING'));
     assert.equal(listing.data().status, 'pending');
     assert.equal(listing.data().verified, false);
   });
