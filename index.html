@@ -2702,7 +2702,7 @@ document.addEventListener("click", event => {
   const imageButton = event.target.closest("button[data-detail-image-url]");
   if (imageButton) {
     const imageUrl = imageButton.dataset.detailImageUrl;
-    if (imageUrl && /^https:\\/\\//i.test(imageUrl)) {
+    if (imageUrl && imageUrl.toLowerCase().startsWith("https://")) {
       const mainImage = document.getElementById("pubDetailMainImage");
       if (mainImage) mainImage.src = imageUrl;
     }
