@@ -67,7 +67,20 @@ describe('public listing projection helper (synthetic fixtures only)', () => {
     assert.throws(() => projectPublicProperty(propertyFixture({images:Array(6).fill('https://example.test/img')})), /five/);
     assert.throws(() => projectPublicRental(rentalFixture({imageUrls:Array(6).fill('https://example.test/img')})), /five/);
   });
-  it('accepts HTTPS image URLs and rejects insecure or local destinations', () => {\n    assert.equal(isSafePublicImageUrl('https://example.test/photo.jpg'), true);\n    for (const url of ['http://example.test/photo.jpg', 'javascript:alert(1)',\n      'https://localhost/photo.jpg', 'https://127.0.0.1/photo.jpg',\n      'https://192.168.1.10/photo.jpg', 'https://user:pass@example.test/photo.jpg']) {\n      assert.equal(isSafePublicImageUrl(url), false, url);\n    }\n  });\n  it('rejects unsafe image URLs from public projection fields', () => {\n    assert.throws(() => projectPublicProperty(propertyFixture({image:'http://example.test/a.jpg'})), /safe HTTPS/);\n    assert.throws(() => projectPublicProperty(propertyFixture({images:['https://example.test/a.jpg','javascript:alert(1)']})), /safe HTTPS/);\n    assert.throws(() => projectPublicRental(rentalFixture({imageUrls:['https://localhost/a.jpg']})), /safe HTTPS/);\n  });\n  it('does not mutate the source object', () => {
+  it('accepts HTTPS image URLs and rejects insecure or local destinations', () => {
+    assert.equal(isSafePublicImageUrl('https://example.test/photo.jpg'), true);
+    for (const url of ['http://example.test/photo.jpg', 'javascript:alert(1)',
+      'https://localhost/photo.jpg', 'https://127.0.0.1/photo.jpg',
+      'https://192.168.1.10/photo.jpg', 'https://user:pass@example.test/photo.jpg']) {
+      assert.equal(isSafePublicImageUrl(url), false, url);
+    }
+  });
+  it('rejects unsafe image URLs from public projection fields', () => {
+    assert.throws(() => projectPublicProperty(propertyFixture({image:'http://example.test/a.jpg'})), /safe HTTPS/);
+    assert.throws(() => projectPublicProperty(propertyFixture({images:['https://example.test/a.jpg','javascript:alert(1)']})), /safe HTTPS/);
+    assert.throws(() => projectPublicRental(rentalFixture({imageUrls:['https://localhost/a.jpg']})), /safe HTTPS/);
+  });
+  it('does not mutate the source object', () => {
     const source = propertyFixture();
     const before = JSON.stringify(source);
     projectPublicProperty(source);
