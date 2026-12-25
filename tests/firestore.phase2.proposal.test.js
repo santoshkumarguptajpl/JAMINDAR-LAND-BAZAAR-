@@ -154,6 +154,30 @@ describe("Phase 2 public/private Rules proposal (isolated draft)", () => {
     }));
   });
 
+  it("rejects a public projection carrying any known private seller/parcel/document fields", async () => {
+    const db = testEnv.authenticatedContext("admin-1").firestore();
+    const privateFields = [
+      { sellerPhone: "9876543210" },
+      { sellerEmail: "seller@example.test" },
+      { contactPhone: "9876543210" },
+      { exactAddress: "House 12, private lane" },
+      { khata: "KH-PRIVATE-1" },
+      { plot: "PL-PRIVATE-2" },
+      { documents: ["https://example.test/private-id.pdf"] },
+      { identityDocumentUrl: "https://example.test/id.pdf" },
+      { internalNotes: "Owner requested confidential handling" },
+      { agentId: "agent-private-uid" },
+      { ownerPhone: "9876543210" },
+      { adminId: "admin-private-uid" },
+    ];
+    for (let i = 0; i < privateFields.length; i++) {
+      await assertFails(setDoc(
+        doc(db, `properties/private-field-${i}`),
+        { ...publicProperty(`private-field-${i}`), ...privateFields[i] }
+      ));
+    }
+  });
+
   it("denies unknown collections by default", async () => {
     const db = testEnv.authenticatedContext("admin-1").firestore();
     await assertFails(setDoc(doc(db, "unreviewedCollection/test"), { value: true }));
