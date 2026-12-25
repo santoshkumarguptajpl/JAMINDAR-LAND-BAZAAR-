@@ -1,19 +1,19 @@
 /**
- * Synthetic/testable public listing projection builder.
- * Not wired to current index.html or migration. Use only after owner policy,
- * source-schema inventory, and coordinated client/rules review.
+ * Synthetic/testable public field allowlist projection builder.
+ * NOT an authorization or approval gate. Never trust client-supplied status,
+ * verified, approvalStatus, or this helper to authorize public publication.
+ * A trusted server/Admin-controlled workflow must gate writes separately.
+ * Not wired to current index.html or migration.
  */
 const PROPERTY_PUBLIC_FIELDS = Object.freeze([
   'propertyId','title','description','district','block','panchayat','village',
   'category','classType','area','areaVal','areaUnit','price','priceVal',
-  'road','roadDetails','facing','landmark','image','images','status',
-  'approvalStatus','verificationStatus','verified','createdAt','updatedAt'
+  'road','roadDetails','facing','landmark','image','images','createdAt','updatedAt'
 ]);
 const RENTAL_PUBLIC_FIELDS = Object.freeze([
   'rentalId','type','title','description','district','location','locality',
   'rent','deposit','area','furnishing','parking','availableFrom','image',
-  'imageUrls','status','approvalStatus','verificationStatus','verified',
-  'createdAt','updatedAt'
+  'imageUrls','createdAt','updatedAt'
 ]);
 function pickFields(source, fields) {
   if (!source || typeof source !== 'object' || Array.isArray(source)) {
@@ -25,10 +25,7 @@ function pickFields(source, fields) {
   }
   return projection;
 }
-function assertApproved(projection, idField) {
-  if (projection.status !== 'approved' || projection.approvalStatus !== 'approved') {
-    throw new Error('Only admin-approved listings can be projected publicly');
-  }
+function assertPublicShape(projection, idField) {
   if (typeof projection[idField] !== 'string' || !projection[idField].trim()) {
     throw new Error('Public listing requires a non-empty public identifier');
   }
@@ -39,7 +36,7 @@ function assertApproved(projection, idField) {
 }
 function projectPublicProperty(source) {
   const result = pickFields(source, PROPERTY_PUBLIC_FIELDS);
-  assertApproved(result, 'propertyId');
+  assertPublicShape(result, 'propertyId');
   if (typeof result.priceVal !== 'number' || !Number.isFinite(result.priceVal) || result.priceVal <= 0) {
     throw new Error('Public property priceVal must be a positive finite number');
   }
@@ -53,7 +50,7 @@ function projectPublicProperty(source) {
 }
 function projectPublicRental(source) {
   const result = pickFields(source, RENTAL_PUBLIC_FIELDS);
-  assertApproved(result, 'rentalId');
+  assertPublicShape(result, 'rentalId');
   if (typeof result.rent !== 'number' || !Number.isFinite(result.rent) || result.rent < 0) {
     throw new Error('Public rental rent must be a non-negative finite number');
   }
