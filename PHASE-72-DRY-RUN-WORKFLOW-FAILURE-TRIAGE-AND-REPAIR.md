@@ -15,7 +15,7 @@ Updated the workflow to:
 - Check tracked manifest/lockfile remain unchanged.
 - Upload both dry-run text and audit JSON artifacts.
 
-Repair commit: `<workflow repair commit>`
+Repair commit: `06c585c11db5c1382a1b337c3c3241ffdadba519`
 
 ## Security posture
 No remediation was applied; this remains a proposal-only workflow. No production Firebase Rules/Auth/Storage, live data, or website deployment was changed. The failed run is recorded as a workflow bug, not as a dependency fix. Await the repair commit's CI result before treating the proposal evidence as available.
