@@ -29,11 +29,11 @@
 <div class="admin-container">
   <h2>Jamindar Land Bazaar - Property Management</h2>
 
-  <div class="admin-tabs">
-    <button class="tab-btn active" onclick="switchTab('pending', this)">Pending Review</button>
-    <button class="tab-btn" onclick="switchTab('approved', this)">Approved (Live)</button>
-    <button class="tab-btn" onclick="switchTab('rejected', this)">Rejected</button>
-    <button class="tab-btn" onclick="switchTab('all', this)">All Records</button>
+  <div class="admin-tabs" id="adminTabs">
+    <button type="button" class="tab-btn active" data-admin-tab="pending">Pending Review</button>
+    <button type="button" class="tab-btn" data-admin-tab="approved">Approved (Live)</button>
+    <button type="button" class="tab-btn" data-admin-tab="rejected">Rejected</button>
+    <button type="button" class="tab-btn" data-admin-tab="all">All Records</button>
   </div>
 
   <div class="table-responsive">
@@ -67,11 +67,19 @@
     loadAdminProperties('pending');
   });
 
-  function switchTab(status, btnElement) {
-    currentTab = status;
-    document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
-    btnElement.classList.add('active');
-    loadAdminProperties(status);
+  const adminTabs = document.getElementById('adminTabs');
+  if (adminTabs) {
+    adminTabs.addEventListener('click', event => {
+      const button = event.target.closest('button[data-admin-tab]');
+      if (!button || !adminTabs.contains(button)) return;
+      const status = button.dataset.adminTab;
+      if (!['pending', 'approved', 'rejected', 'all'].includes(status)) return;
+      currentTab = status;
+      adminTabs.querySelectorAll('button[data-admin-tab]').forEach(tab => {
+        tab.classList.toggle('active', tab === button);
+      });
+      loadAdminProperties(status);
+    });
   }
 
     function renderAdminEmptyState(tbody, message) {
