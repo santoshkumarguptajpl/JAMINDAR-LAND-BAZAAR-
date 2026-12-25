@@ -2484,6 +2484,12 @@ async function setAgentApproval(uid,status) {
       updatedAt: firebase.firestore.FieldValue.serverTimestamp()
     });
     approvalWriteCompleted = true;
+    // Keep the in-memory table aligned with the confirmed Firestore write,
+    // even if the follow-up collection reload fails.
+    adminAgents = adminAgents.map(agent => agent.id === uid
+      ? {...agent, status, active: status === "approved"}
+      : agent);
+    renderAdminAgentTable();
     await loadAgentsForAdmin();
   } catch(error) {
     console.error("Agent approval update error:", error);
