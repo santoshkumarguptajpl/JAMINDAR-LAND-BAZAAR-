@@ -2442,6 +2442,15 @@ function renderAdminAgentTable() {
 }
 
 async function setAgentApproval(uid,status) {
+  // Validate arguments even though the current UI supplies fixed button values.
+  if (typeof uid !== "string" || !uid.trim() || uid.length > 128) {
+    alert("Agent UID सही नहीं है।");
+    return;
+  }
+  if (!["approved","rejected"].includes(status)) {
+    alert("Agent status मान्य नहीं है।");
+    return;
+  }
   if (!(await requireActiveAdmin())) return;
   try {
     await db.collection("agents").doc(uid).update({
@@ -2451,8 +2460,8 @@ async function setAgentApproval(uid,status) {
     });
     await loadAgentsForAdmin();
   } catch(error) {
-    console.error(error);
-    alert("Agent status update failed: " + error.message);
+    console.error("Agent approval update error:", error);
+    alert("Agent status update नहीं हो पाया। Admin authorization और Firestore Rules जाँचें।");
   }
 }
 
