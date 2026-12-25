@@ -2459,18 +2459,19 @@ async function setAgentApproval(uid,status) {
     alert("Agent status मान्य नहीं है।");
     return;
   }
-  if (!(await requireActiveAdmin())) return;
-  const confirmText = status === "approved"
-    ? "क्या आप इस Agent को Approve करना चाहते हैं? इससे Agent Login Access सक्रिय हो सकता है।"
-    : "क्या आप इस Agent को Reject/Deactivate करना चाहते हैं? इससे Agent Login Access बंद हो जाएगा।";
-  if (!window.confirm(confirmText)) return;
-  // Prevent rapid repeated clicks from issuing overlapping status writes.
+  // Acquire the lock before any async authorization or confirmation work.
+  // This prevents rapid clicks from opening overlapping confirmation dialogs.
   if (window.jlbAgentApprovalBusy === true) {
     alert("एक Agent Approval action पहले से चल रहा है। कृपया प्रतीक्षा करें।");
     return;
   }
   window.jlbAgentApprovalBusy = true;
   try {
+    if (!(await requireActiveAdmin())) return;
+    const confirmText = status === "approved"
+      ? "क्या आप इस Agent को Approve करना चाहते हैं? इससे Agent Login Access सक्रिय हो सकता है।"
+      : "क्या आप इस Agent को Reject/Deactivate करना चाहते हैं? इससे Agent Login Access बंद हो जाएगा।";
+    if (!window.confirm(confirmText)) return;
     // Re-check the Admin session after confirmation, immediately before the write.
     if (!(await requireActiveAdmin())) return;
     await db.collection("agents").doc(uid).update({
@@ -2486,7 +2487,6 @@ async function setAgentApproval(uid,status) {
     window.jlbAgentApprovalBusy = false;
   }
 }
-
 async function requireActiveAdmin() {
   const user = auth.currentUser;
   if (!user) { alert("Admin login required."); return false; }
