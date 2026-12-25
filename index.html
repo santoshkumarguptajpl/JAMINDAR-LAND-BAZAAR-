@@ -2247,9 +2247,11 @@ async function agentRegister(e) {
   btn.disabled = true;
   btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin mr-1"></i> Registration हो रही है...';
 
+  let createdAuthUser = null;
   try {
     const credential = await auth.createUserWithEmailAndPassword(email, password);
     const user = credential.user;
+    createdAuthUser = user;
 
     await db.collection("agents").doc(user.uid).set({
       uid: user.uid,
@@ -2275,7 +2277,14 @@ async function agentRegister(e) {
     setAgentMessage("Registration सफल! Verification Email भेजा गया है। पहले Email verify करें, फिर Admin Approval के बाद Agent Login करें।", true);
   } catch(error) {
     console.error("Agent registration error:", error);
-    if (error.code === "auth/email-already-in-use") setAgentMessage("यह Email पहले से Firebase में registered है। Login करें या Forgot Password इस्तेमाल करें।");
+    if (createdAuthUser) {
+      // Keep the Auth account: automatic deletion could remove a recoverable account/profile.
+      try { await auth.signOut(); } catch(signOutError) { console.warn("Partial signup sign-out issue:", signOutError); }
+      document.getElementById("regAgentPassword").value = "";
+      document.getElementById("regAgentPassword2").value = "";
+      setAgentMessage("Firebase Account बन गया है, लेकिन Agent Profile या Verification Email पूरा नहीं हो सका। दोबारा Registration न करें। उसी Email से Login/Verification Email फिर भेजें या Admin से Profile Status जाँचें।");
+    }
+    else if (error.code === "auth/email-already-in-use") setAgentMessage("यह Email पहले से Firebase में registered है। Login करें या Forgot Password इस्तेमाल करें।");
     else if (error.code === "auth/invalid-email") setAgentMessage("Email Address सही नहीं है।");
     else if (error.code === "auth/weak-password") setAgentMessage("Password कमजोर है। कम से कम 6 अक्षर रखें।");
     else if (error.code === "auth/operation-not-allowed") setAgentMessage("Firebase Authentication में Email/Password Sign-in enable करना आवश्यक है।");
