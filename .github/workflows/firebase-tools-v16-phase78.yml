@@ -1,0 +1,47 @@
+name: Firebase CLI v16 Isolated Candidate Phase 78
+
+on:
+  push:
+    branches:
+      - security/firebase-tools-v16-phase78
+    paths:
+      - .github/workflows/firebase-tools-v16-phase78.yml
+      - PHASE-78-FIREBASE-CLI-V16-CANDIDATE-PLAN.md
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  cli-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout isolated candidate branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Preserve tracked manifest snapshot
+        run: cp package.json package.json.before-candidate
+      - name: Install existing declared dependencies
+        run: npm install --ignore-scripts
+      - name: Install Firebase CLI v16 only in disposable runner
+        run: npm install --no-save --ignore-scripts firebase-tools@16.0.1
+      - name: Verify tracked manifest unchanged
+        run: cmp package.json.before-candidate package.json
+      - name: Capture complete dependency audit
+        run: npm audit --json > firebase-cli-v16-audit.json || true
+      - name: Run security regression suites
+        run: npm run test:security-ci
+      - name: Upload disposable candidate evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase78-firebase-cli-v16-candidate
+          path: |
+            package.json.before-candidate
+            firebase-cli-v16-audit.json
+            package-lock.json
+          if-no-files-found: error
+          retention-days: 14
