@@ -1,0 +1,39 @@
+name: Phase 87 Synthetic Application Boundary Regression
+
+on:
+  push:
+    branches:
+      - security/app-boundary-synthetic-phase87
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  synthetic-app-boundary:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout isolated test branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install declared dependencies
+        run: npm install --ignore-scripts
+      - name: Run new synthetic app-boundary checks
+        run: npx mocha --timeout 30000 tests/app-boundary-synthetic.phase87.test.js
+      - name: Run full security regression suite
+        run: npm run test:security-ci
+      - name: Capture dependency audit as evidence
+        run: npm audit --json > phase87-npm-audit.json || true
+      - name: Upload Phase 87 test and audit evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase87-synthetic-app-boundary-evidence
+          path: |
+            phase87-npm-audit.json
+            tests/app-boundary-synthetic.phase87.test.js
+          if-no-files-found: error
+          retention-days: 14
