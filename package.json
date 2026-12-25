@@ -10,7 +10,8 @@
     "test:migration-dry-run": "mocha tests/migration-dry-run.test.js",
     "test:inventory-fixture": "mocha tests/inventory-fixture.test.js",
     "test:migration-gate": "mocha tests/migration-gate-validate.test.js",
-    "test:public-projection": "mocha tests/public-listing-projection.test.js"
+    "test:public-projection": "mocha tests/public-listing-projection.test.js",
+    "test:security-ci": "npm run test:rules && npm run test:phase2-proposal && npm run test:migration-dry-run && npm run test:inventory-fixture && npm run test:migration-gate && npm run test:public-projection"
   },
   "devDependencies": {
     "@firebase/rules-unit-testing": "^4.0.1",
