@@ -1,0 +1,47 @@
+name: Dependency Candidate Phase 74
+
+on:
+  push:
+    branches:
+      - security/dependency-candidate-phase74
+    paths:
+      - package.json
+      - .github/workflows/dependency-candidate-phase74.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  candidate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout isolated candidate branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Preserve manifest snapshot
+        run: cp package.json package.json.before
+      - name: Install current dependency tree
+        run: npm install --ignore-scripts
+      - name: Apply compatible non-force audit fixes in disposable runner
+        run: npm audit fix --ignore-scripts
+      - name: Confirm direct manifest unchanged
+        run: |
+          cmp package.json package.json.before
+          echo "package.json unchanged; remediation is lockfile-only in this CI workspace."
+      - name: Capture candidate audit
+        run: npm audit --json > dependency-audit-candidate.json || true
+      - name: Run security regression suites
+        run: npm run test:security-ci
+      - name: Upload candidate lockfile and audit
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase74-dependency-candidate-evidence
+          path: |
+            package-lock.json
+            dependency-audit-candidate.json
+          if-no-files-found: error
+          retention-days: 14
