@@ -74,6 +74,17 @@
     loadAdminProperties(status);
   }
 
+    function renderAdminEmptyState(tbody, message) {
+      tbody.replaceChildren();
+      const row = document.createElement('tr');
+      const cell = document.createElement('td');
+      cell.colSpan = 8;
+      cell.style.textAlign = 'center';
+      cell.textContent = message;
+      row.appendChild(cell);
+      tbody.appendChild(row);
+    }
+
     function safeText(value) {
       return value == null ? '-' : String(value);
     }
@@ -95,7 +106,7 @@
       if (!tbody) return;
 
       if (properties.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">कोई रिकॉर्ड नहीं मिला</td></tr>';
+        renderAdminEmptyState(tbody, 'कोई रिकॉर्ड नहीं मिला');
         return;
       }
 
@@ -105,7 +116,7 @@
       }
 
       if (filtered.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;">इस केटेगरी में कोई रिकॉर्ड नहीं है</td></tr>';
+        renderAdminEmptyState(tbody, 'इस केटेगरी में कोई रिकॉर्ड नहीं है');
         return;
       }
 
