@@ -1,0 +1,37 @@
+name: Dependency Security Audit Snapshot
+
+on:
+  push:
+    branches:
+      - security/agent-firebase-auth-migration
+  pull_request:
+    branches:
+      - security/agent-firebase-auth-migration
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  dependency-audit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - name: Resolve branch dependency snapshot
+        run: npm install
+      - name: Generate npm audit JSON evidence
+        shell: bash
+        run: |
+          npm audit --json > dependency-audit.json || audit_exit=$?
+          node -e "const r=require('./dependency-audit.json'); const v=r.metadata?.vulnerabilities||{}; console.log('Audit snapshot:', JSON.stringify(v)); console.log('Findings are recorded for triage; this job does not auto-upgrade packages.');"
+      - name: Upload audit evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: dependency-audit-snapshot
+          path: dependency-audit.json
+          retention-days: 14
