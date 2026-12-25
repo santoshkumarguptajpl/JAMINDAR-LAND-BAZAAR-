@@ -42,3 +42,14 @@ GitHub Actions for latest report commit:
 
 ## Safe completion statement
 Repository-only planning and synthetic regression coverage are advanced and committed. The remaining blockers require live project inspection, verified evidence, isolated restore/rollback exercises and explicit owner authorization. Do not label the live marketplace secure or production-ready until those gates pass.
+
+
+## Phase 57–58 update (2026-12-25)
+- Phase 57 corrected the projection helper trust boundary: public output no longer includes client-provided status/approval/verification flags. Synthetic tests assert those flags are stripped. This helper is not an authorization mechanism and is not integrated into current site writes/reads.
+- Phase 58 counted **76 authored Mocha test cases** across six existing files (18 + 16 + 7 + 21 + 8 + 6) and added a consolidated command `npm run test:security-ci` plus `.github/workflows/consolidated-security-ci.yml` to execute the suites sequentially.
+- New consolidated workflow has not yet been verified as passing on the Phase 58 commits; report the test result only after checking its GitHub Actions run.
+- Phase 57 report: `PHASE-57-PROJECTION-TRUST-BOUNDARY-AND-CI-SUITE-PLAN.md` (commit `595d730c4d000be37a89864ccd94c1a8835613df`).
+- Phase 58 report: `PHASE-58-CONSOLIDATED-SECURITY-CI-INVENTORY.md` (commit `29febf76a87568931cb944bfa10e3960e012c9d5`).
+- Consolidated CI commits: package command `fd46ed43890a3520e74a1e533ee5ca6517529092`, workflow `20bde1064dc997ca79b0a7e8f2a3ddd1908b8799`.
+
+**Production remains NO-GO / NOT READY.** This CI runner is repository branch test orchestration only. Live schema inventory, trusted server/Admin publication, complete Rules merge, Auth/Storage review, migration/restore/rollback evidence, integration regression, and explicit production approval remain blockers.
