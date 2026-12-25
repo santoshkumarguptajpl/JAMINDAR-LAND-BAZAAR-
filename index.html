@@ -2471,6 +2471,8 @@ async function setAgentApproval(uid,status) {
   }
   window.jlbAgentApprovalBusy = true;
   try {
+    // Re-check the Admin session after confirmation, immediately before the write.
+    if (!(await requireActiveAdmin())) return;
     await db.collection("agents").doc(uid).update({
       status,
       active: status === "approved",
