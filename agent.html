@@ -268,27 +268,54 @@
     // प्रोफाइल अपडेट करना
     function saveAgentProfile(e) {
       e.preventDefault();
-      if (!currentAgent) return;
-
-      let agentsDb = JSON.parse(localStorage.getItem('jlb_agents_db') || '{}');
-      
-      currentAgent.name = document.getElementById('profName').value.trim();
-      currentAgent.whatsapp = document.getElementById('profWhatsapp').value.trim();
-      currentAgent.email = document.getElementById('profEmail').value.trim();
-      currentAgent.district = document.getElementById('profDistrict').value.trim();
-      currentAgent.block = document.getElementById('profBlock').value.trim();
-      currentAgent.bio = document.getElementById('profBio').value.trim();
-
-      const newPass = document.getElementById('profPass').value.trim();
-      if (newPass.length >= 4) {
-        currentAgent.password = newPass;
+      if (!currentAgent || !/^\d{10}$/.test(String(currentAgent.phone || ''))) {
+        return alert('एजेंट सेशन अमान्य है। कृपया दोबारा लॉगिन करें।');
       }
 
-      agentsDb[currentAgent.phone] = currentAgent;
-      localStorage.setItem('jlb_agents_db', JSON.stringify(agentsDb));
-      localStorage.setItem('current_jlb_agent', JSON.stringify(getAgentSessionCopy(currentAgent)));
+      let agentsDb;
+      try {
+        agentsDb = JSON.parse(localStorage.getItem('jlb_agents_db') || '{}');
+      } catch (error) {
+        return alert('एजेंट डेटा पढ़ने में समस्या है। कृपया दोबारा लॉगिन करें।');
+      }
+      if (!agentsDb || typeof agentsDb !== 'object' || Array.isArray(agentsDb) || !agentsDb[currentAgent.phone]) {
+        return alert('एजेंट रिकॉर्ड नहीं मिला। कृपया दोबारा लॉगिन करें।');
+      }
 
+      const name = document.getElementById('profName').value.trim();
+      const whatsapp = document.getElementById('profWhatsapp').value.trim();
+      const email = document.getElementById('profEmail').value.trim();
+      const district = document.getElementById('profDistrict').value.trim();
+      const block = document.getElementById('profBlock').value.trim();
+      const bio = document.getElementById('profBio').value.trim();
+      const newPass = document.getElementById('profPass').value.trim();
+
+      if (!name || name.length > 100) return alert('नाम दर्ज करें (अधिकतम 100 अक्षर)।');
+      if (!/^\d{10}$/.test(whatsapp)) return alert('WhatsApp नंबर 10 अंकों का होना चाहिए।');
+      if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return alert('कृपया वैध ईमेल दर्ज करें।');
+      if (district.length > 100 || block.length > 100 || bio.length > 500) {
+        return alert('जिला/ब्लॉक अधिकतम 100 और परिचय अधिकतम 500 अक्षर रखें।');
+      }
+      if (newPass && newPass.length < 4) return alert('नया पासवर्ड कम से कम 4 अक्षरों/अंकों का होना चाहिए।');
+
+      const updatedAgent = {
+        ...agentsDb[currentAgent.phone],
+        name,
+        phone: currentAgent.phone,
+        whatsapp,
+        email,
+        district,
+        block,
+        bio
+      };
+      if (newPass) updatedAgent.password = newPass;
+
+      agentsDb[currentAgent.phone] = updatedAgent;
+      localStorage.setItem('jlb_agents_db', JSON.stringify(agentsDb));
+      currentAgent = updatedAgent;
+      localStorage.setItem('current_jlb_agent', JSON.stringify(getAgentSessionCopy(currentAgent)));
       document.getElementById('displayAgentName').innerText = currentAgent.name;
+      document.getElementById('profPass').value = '';
       alert('प्रोफाइल सफलतापूर्वक अपडेट हो गई!');
     }
 
