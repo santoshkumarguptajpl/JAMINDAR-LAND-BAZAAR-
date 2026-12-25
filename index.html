@@ -2239,7 +2239,7 @@ async function agentRegister(e) {
   const btn = document.getElementById("agentRegisterBtn");
 
   if (!name || name.length > 100) return setAgentMessage("Agent का नाम दर्ज करें (अधिकतम 100 अक्षर)।");
-  if (!/^\\S+@\\S+\\.\\S+$/.test(email) || email.length > 254) return setAgentMessage("कृपया सही Email Address दर्ज करें।");
+  if (!/^\S+@\S+\.\S+$/.test(email) || email.length > 254) return setAgentMessage("कृपया सही Email Address दर्ज करें।");
   if (phone.length !== 10) return setAgentMessage("कृपया 10 अंकों का मोबाइल नंबर दर्ज करें।");
   if (password !== password2) return setAgentMessage("दोनों Password एक जैसे नहीं हैं।");
   if (password.length < 6) return setAgentMessage("Password कम से कम 6 अक्षर का होना चाहिए।");
