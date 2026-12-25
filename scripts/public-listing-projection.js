@@ -25,6 +25,28 @@ function pickFields(source, fields) {
   }
   return projection;
 }
+function isSafePublicImageUrl(value) {
+  if (typeof value !== 'string' || value.length > 2048) return false;
+  let parsed;
+  try { parsed = new URL(value); } catch { return false; }
+  if (parsed.protocol !== 'https:' || parsed.username || parsed.password) return false;
+  const host = parsed.hostname.toLowerCase();
+  if (host === 'localhost' || host.endsWith('.localhost') || host === '0.0.0.0' ||
+      host === '::1' || host.startsWith('127.') || host.startsWith('10.') ||
+      host.startsWith('192.168.') || /^172\\.(1[6-9]|2[0-9]|3[0-1])\\./.test(host)) return false;
+  return true;
+}
+function validateImageField(value, fieldName) {
+  if (value === undefined || value === null || value === '') return;
+  if (!isSafePublicImageUrl(value)) throw new Error(fieldName + ' must be a safe HTTPS public image URL');
+}
+function validateImageList(value, fieldName) {
+  if (value === undefined) return;
+  if (!Array.isArray(value) || value.length > 5) {
+    throw new Error(fieldName + ' must be a list of at most five URLs');
+  }
+  for (const url of value) validateImageField(url, fieldName);
+}
 function assertPublicShape(projection, idField) {
   if (typeof projection[idField] !== 'string' || !projection[idField].trim()) {
     throw new Error('Public listing requires a non-empty public identifier');
@@ -62,4 +84,4 @@ function projectPublicRental(source) {
   }
   return result;
 }
-module.exports = { PROPERTY_PUBLIC_FIELDS, RENTAL_PUBLIC_FIELDS, projectPublicProperty, projectPublicRental };
+module.exports = { PROPERTY_PUBLIC_FIELDS, RENTAL_PUBLIC_FIELDS, projectPublicProperty, projectPublicRental, isSafePublicImageUrl };
