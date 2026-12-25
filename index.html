@@ -1273,19 +1273,37 @@ function switchView(viewId) {
     "view-rentals","view-rental-post","view-owner-auth","view-owner-dashboard"
   ];
 
+  // Hide every single-page view using both utility and site-level classes.
+  // This keeps navigation functional even if Tailwind's CDN stylesheet fails.
   views.forEach(id => {
     const el = document.getElementById(id);
-    if (el) el.classList.add("hidden");
+    if (!el) return;
+    el.classList.add("hidden", "hidden-view");
+    el.setAttribute("aria-hidden", "true");
+    el.style.display = "none";
   });
 
   const target = document.getElementById(viewId);
-  if (target) {
-    target.classList.remove("hidden");
-    window.scrollTo({top:0,behavior:"smooth"});
+  if (!target || !views.includes(viewId)) {
+    console.error("[JLB navigation] View not found:", viewId);
+    const notice = document.getElementById("jlbNavigationError");
+    if (notice) {
+      notice.textContent = "यह पेज नहीं खुल पाया। कृपया Refresh करके दोबारा प्रयास करें।";
+      notice.classList.remove("hidden");
+    }
+    return false;
   }
 
+  target.classList.remove("hidden", "hidden-view");
+  target.removeAttribute("aria-hidden");
+  target.style.display = "block";
+  const notice = document.getElementById("jlbNavigationError");
+  if (notice) notice.classList.add("hidden");
+
+  window.scrollTo({top:0,behavior:"smooth"});
   const menu = document.getElementById("mobileMenu");
   if (menu) menu.classList.add("hidden");
+  return true;
 }
 
 /* ---------- PROPERTY NORMALIZATION ---------- */
