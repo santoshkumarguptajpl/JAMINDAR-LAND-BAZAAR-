@@ -1,0 +1,54 @@
+name: Firebase CLI v16 Compatibility Phase 82
+
+on:
+  push:
+    branches:
+      - security/firebase-tools-v16-compat-phase82
+    paths:
+      - .github/workflows/firebase-tools-v16-compat-phase82.yml
+      - PHASE-82-FIREBASE-CLI-V16-COMPATIBILITY-CANDIDATE.md
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  compatibility-candidate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    steps:
+      - name: Checkout isolated security branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Snapshot tracked package manifest
+        run: cp package.json package.json.before-candidate
+      - name: Install declared project dependencies
+        run: npm install --ignore-scripts
+      - name: Install Firebase CLI v16 in disposable runner only
+        run: npm install --no-save --ignore-scripts firebase-tools@16.0.1
+      - name: Verify package manifest unchanged
+        run: cmp package.json.before-candidate package.json
+      - name: Verify candidate CLI version
+        run: npx firebase --version
+      - name: CLI command help smoke test
+        run: npx firebase emulators:exec --help
+      - name: Capture tar dependency tree
+        run: npm explain tar > firebase-cli-v16-npm-explain-tar.txt
+      - name: Capture npm audit report
+        run: npm audit --json > firebase-cli-v16-audit.json || true
+      - name: Run security regression suites
+        run: npm run test:security-ci
+      - name: Upload isolated compatibility evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase82-firebase-cli-v16-compatibility-evidence
+          path: |
+            package.json.before-candidate
+            firebase-cli-v16-npm-explain-tar.txt
+            firebase-cli-v16-audit.json
+            package-lock.json
+          if-no-files-found: error
+          retention-days: 14
