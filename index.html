@@ -1522,7 +1522,25 @@ function renderGrids(items) {
 }
 
 function renderPublicViews() {
-  renderGrids(getPublicProperties());
+  // Always replace the initial HTML spinner with actual cards or an empty-state
+  // message. Keep this rendering independent of Firebase's first snapshot.
+  const properties = getPublicProperties();
+  renderGrids(properties);
+
+  const homeGrid = document.getElementById("propertyGridHome");
+  if (homeGrid && homeGrid.querySelector(".fa-spinner, [data-jlb-initial-loading='1']")) {
+    homeGrid.innerHTML = properties.length
+      ? properties.slice(0, 6).map(buildCard).join("")
+      : '<p class="col-span-full text-center py-10 text-slate-400">लिस्टिंग अभी उपलब्ध नहीं है।</p>';
+    homeGrid.dataset.jlbListingLoaded = "1";
+  }
+
+  const allGrid = document.getElementById("propertyGridAll");
+  if (allGrid && allGrid.querySelector(".fa-spinner, [data-jlb-initial-loading='1']")) {
+    allGrid.innerHTML = properties.length
+      ? properties.map(buildCard).join("")
+      : '<p class="col-span-full text-center py-10 text-slate-400">लिस्टिंग अभी उपलब्ध नहीं है।</p>';
+  }
 }
 
 function filterAndShowProperties(type) {
