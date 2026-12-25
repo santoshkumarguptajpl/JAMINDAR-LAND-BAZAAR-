@@ -2468,6 +2468,8 @@ async function setAgentApproval(uid,status) {
   }
   window.jlbAgentApprovalBusy = true;
   try {
+    // Immediately redraw the table so the busy lock disables every action button.
+    renderAdminAgentTable();
     if (!(await requireActiveAdmin())) return;
     const confirmText = status === "approved"
       ? "क्या आप इस Agent को Approve करना चाहते हैं? इससे Agent Login Access सक्रिय हो सकता है।"
@@ -2486,6 +2488,8 @@ async function setAgentApproval(uid,status) {
     alert("Agent status update नहीं हो पाया। Admin authorization और Firestore Rules जाँचें।");
   } finally {
     window.jlbAgentApprovalBusy = false;
+    // Restore enabled controls after success, cancellation, or failure.
+    renderAdminAgentTable();
   }
 }
 async function requireActiveAdmin() {
