@@ -11,7 +11,7 @@ const APPROVED_STATUS = 'VERIFIED_LIVE';
 function validEvidence(item) {
   return item && item.status === APPROVED_STATUS &&
     typeof item.reviewer === 'string' && item.reviewer.trim().length > 0 &&
-    typeof item.reviewedAt === 'string' && /^\\d{4}-\\d{2}-\\d{2}T/.test(item.reviewedAt) &&
+    typeof item.reviewedAt === 'string' && /^\d{4}-\d{2}-\d{2}T/.test(item.reviewedAt) &&
     typeof item.evidenceRef === 'string' && item.evidenceRef.trim().length > 0 &&
     item.approvedScope === true;
 }
