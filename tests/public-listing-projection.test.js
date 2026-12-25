@@ -38,7 +38,7 @@ describe('public listing projection helper (synthetic fixtures only)', () => {
     for (const key of ['sellerPhone','sellerEmail','khata','plot','ownerId','agentId',
       'adminId','documents','exactAddress','consentAudit']) assert.equal(key in result, false);
     assert.equal(result.propertyId, 'SYNTH-PROP-001');
-    assert.equal(result.status, 'approved');
+    for (const key of ['status','approvalStatus','verificationStatus','verified']) assert.equal(key in result, false);
   });
   it('strips private rental contact, exact address and authorization fields', () => {
     const result = projectPublicRental(rentalFixture());
@@ -46,9 +46,14 @@ describe('public listing projection helper (synthetic fixtures only)', () => {
       'address','privateNotes']) assert.equal(key in result, false);
     assert.equal(result.rentalId, 'SYNTH-RENT-001');
   });
-  it('rejects pending property or rental records from public projection', () => {
-    assert.throws(() => projectPublicProperty(propertyFixture({status:'pending'})), /approved/);
-    assert.throws(() => projectPublicRental(rentalFixture({approvalStatus:'pending'})), /approved/);
+  it('never copies client-controlled approval or verification flags into public output', () => {
+    const property = projectPublicProperty(propertyFixture({status:'approved',approvalStatus:'approved',verified:true}));
+    const rental = projectPublicRental(rentalFixture({status:'approved',approvalStatus:'approved',verified:true}));
+    for (const key of ['status','approvalStatus','verificationStatus','verified']) {
+      assert.equal(key in property, false);
+      assert.equal(key in rental, false);
+    }
+    // This helper only shapes fields; trusted server/Admin authorization must gate publication.
   });
   it('rejects invalid property price/area and invalid rental rent/deposit', () => {
     assert.throws(() => projectPublicProperty(propertyFixture({priceVal:-1})), /priceVal/);
