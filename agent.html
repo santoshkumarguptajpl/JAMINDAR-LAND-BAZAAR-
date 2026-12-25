@@ -134,10 +134,20 @@
 
     // पेज लोड होने पर चेक करें कि पहले से लॉगिन है या नहीं
     window.onload = function() {
-      const savedAgent = localStorage.getItem('current_jlb_agent');
-      if (savedAgent) {
-        currentAgent = JSON.parse(savedAgent);
-        showDashboard(currentAgent);
+      try {
+        const savedAgent = localStorage.getItem('current_jlb_agent');
+        if (savedAgent) {
+          const restoredAgent = JSON.parse(savedAgent);
+          if (restoredAgent && typeof restoredAgent === 'object' && /^\d{10}$/.test(String(restoredAgent.phone || '')) && typeof restoredAgent.name === 'string') {
+            currentAgent = restoredAgent;
+            showDashboard(currentAgent);
+          } else {
+            localStorage.removeItem('current_jlb_agent');
+          }
+        }
+      } catch (error) {
+        localStorage.removeItem('current_jlb_agent');
+        currentAgent = null;
       }
     };
 
@@ -178,6 +188,12 @@
       }
     }
 
+    // Browser session copy excludes credentials; localStorage remains untrusted.
+    function getAgentSessionCopy(agent) {
+      const { password, ...safeAgent } = agent || {};
+      return safeAgent;
+    }
+
     // नया एजेंट साइन-अप
     function handleSignup(e) {
       e.preventDefault();
@@ -207,7 +223,7 @@
 
       agentsDb[phone] = newAgent;
       localStorage.setItem('jlb_agents_db', JSON.stringify(agentsDb));
-      localStorage.setItem('current_jlb_agent', JSON.stringify(newAgent));
+      localStorage.setItem('current_jlb_agent', JSON.stringify(getAgentSessionCopy(newAgent)));
       
       currentAgent = newAgent;
       alert('रजिस्ट्रेशन सफल रहा!');
@@ -228,7 +244,7 @@
       }
 
       currentAgent = agent;
-      localStorage.setItem('current_jlb_agent', JSON.stringify(agent));
+      localStorage.setItem('current_jlb_agent', JSON.stringify(getAgentSessionCopy(agent)));
       showDashboard(currentAgent);
     }
 
@@ -270,7 +286,7 @@
 
       agentsDb[currentAgent.phone] = currentAgent;
       localStorage.setItem('jlb_agents_db', JSON.stringify(agentsDb));
-      localStorage.setItem('current_jlb_agent', JSON.stringify(currentAgent));
+      localStorage.setItem('current_jlb_agent', JSON.stringify(getAgentSessionCopy(currentAgent)));
 
       document.getElementById('displayAgentName').innerText = currentAgent.name;
       alert('प्रोफाइल सफलतापूर्वक अपडेट हो गई!');
