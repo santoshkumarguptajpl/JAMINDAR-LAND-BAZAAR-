@@ -2444,7 +2444,7 @@ function renderAdminAgentTable() {
       <td class="p-3.5"><span class="px-2 py-1 rounded-full text-[10px] font-extrabold ${cls}">${status}</span></td>
       <td class="p-3.5 text-right whitespace-nowrap">
         ${!active ? `<button data-agent-uid="${escapeHtml(a.id)}" data-agent-status="approved" ${approvalDisabled} class="bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold">Approve</button>` : `<button data-agent-uid="${escapeHtml(a.id)}" data-agent-status="rejected" ${approvalDisabled} class="bg-amber-600 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold">Deactivate</button>`}
-        ${status !== "REJECTED" ? `<button data-agent-uid="${escapeHtml(a.id)}" data-agent-status="rejected" ${approvalDisabled} class="bg-rose-600 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold ml-1">Reject</button>` : `<button data-agent-uid="${escapeHtml(a.id)}" data-agent-status="approved" class="bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold">Re-Approve</button>`}
+        ${status !== "REJECTED" ? `<button data-agent-uid="${escapeHtml(a.id)}" data-agent-status="rejected" ${approvalDisabled} class="bg-rose-600 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold ml-1">Reject</button>` : `<button data-agent-uid="${escapeHtml(a.id)}" data-agent-status="approved" ${approvalDisabled} class="bg-emerald-600 text-white px-2.5 py-1.5 rounded-lg text-[10px] font-bold">Re-Approve</button>`}
       </td>
     </tr>`;
   }).join("");
