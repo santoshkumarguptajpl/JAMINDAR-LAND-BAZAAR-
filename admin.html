@@ -74,6 +74,19 @@
     loadAdminProperties(status);
   }
 
+    function safeText(value) {
+      return value == null ? '-' : String(value);
+    }
+
+    document.getElementById('adminPropertyRows').addEventListener('click', event => {
+      const button = event.target.closest('button[data-action="set-status"]');
+      if (!button) return;
+      const id = button.dataset.propertyId;
+      const newStatus = button.dataset.newStatus;
+      if (!['approved', 'rejected'].includes(newStatus)) return;
+      updateLocalStatus(id, newStatus);
+    });
+
       function loadAdminProperties(statusFilter) {
       const tbody = document.getElementById('adminPropertyRows');
       const savedProps = localStorage.getItem('jlb_saved_properties');
@@ -96,29 +109,80 @@
         return;
       }
 
-      tbody.innerHTML = filtered.map(p => {
-        const status = p.status || 'pending';
+      // Build rows with DOM APIs so untrusted property fields are never parsed as HTML.
+      tbody.replaceChildren();
+      filtered.forEach(p => {
+        const status = String(p.status || 'pending');
         const badgeColor = status === 'approved' ? '#2e7d32' : status === 'rejected' ? '#c62828' : '#e65100';
+        const row = document.createElement('tr');
 
-        return `
-          <tr>
-            <td><strong>${p.id}</strong></td>
-            <td>${p.sellerName || '-'}<br><small>${p.sellerPhone || '-'}</small></td>
-            <td>${p.district || '-'}<br><small>${p.village || p.block || '-'}</small></td>
-            <td>
-              <strong>खाता:</strong> ${p.khataNo || '-'}<br>
-              <small><strong>प्लॉट:</strong> ${p.plotNo || '-'}</small>
-            </td>
-            <td>${p.category || '-'}<br><small>${p.classType || '-'}</small></td>
-            <td>${p.area || '-'}<br><strong>₹${Number(p.priceVal || 0).toLocaleString('en-IN')}</strong></td>
-            <td><span style="color:${badgeColor}; font-weight:bold; text-transform:uppercase;">${status}</span></td>
-            <td>
-              <button class="btn-approve" onclick="updateLocalStatus('${p.id}', 'approved')">Approve</button>
-              <button class="btn-reject" onclick="updateLocalStatus('${p.id}', 'rejected')">Reject</button>
-            </td>
-          </tr>
-        `;
-      }).join('');
+        const idCell = document.createElement('td');
+        const idStrong = document.createElement('strong');
+        idStrong.textContent = safeText(p.id);
+        idCell.appendChild(idStrong);
+
+        const sellerCell = document.createElement('td');
+        sellerCell.appendChild(document.createTextNode(safeText(p.sellerName || '-')));
+        sellerCell.appendChild(document.createElement('br'));
+        const phoneSmall = document.createElement('small');
+        phoneSmall.textContent = safeText(p.sellerPhone || '-');
+        sellerCell.appendChild(phoneSmall);
+
+        const locationCell = document.createElement('td');
+        locationCell.appendChild(document.createTextNode(safeText(p.district || '-')));
+        locationCell.appendChild(document.createElement('br'));
+        const villageSmall = document.createElement('small');
+        villageSmall.textContent = safeText(p.village || p.block || '-');
+        locationCell.appendChild(villageSmall);
+
+        const landCell = document.createElement('td');
+        const khataStrong = document.createElement('strong');
+        khataStrong.textContent = 'खाता: ' + safeText(p.khataNo || '-');
+        landCell.appendChild(khataStrong);
+        landCell.appendChild(document.createElement('br'));
+        const plotSmall = document.createElement('small');
+        plotSmall.textContent = 'प्लॉट: ' + safeText(p.plotNo || '-');
+        landCell.appendChild(plotSmall);
+
+        const detailCell = document.createElement('td');
+        detailCell.appendChild(document.createTextNode(safeText(p.category || '-')));
+        detailCell.appendChild(document.createElement('br'));
+        const classSmall = document.createElement('small');
+        classSmall.textContent = safeText(p.classType || '-');
+        detailCell.appendChild(classSmall);
+
+        const priceCell = document.createElement('td');
+        priceCell.appendChild(document.createTextNode(safeText(p.area || '-')));
+        priceCell.appendChild(document.createElement('br'));
+        const priceStrong = document.createElement('strong');
+        const numericPrice = Number(p.priceVal || 0);
+        priceStrong.textContent = '₹' + (Number.isFinite(numericPrice) ? numericPrice : 0).toLocaleString('en-IN');
+        priceCell.appendChild(priceStrong);
+
+        const statusCell = document.createElement('td');
+        const statusSpan = document.createElement('span');
+        statusSpan.textContent = status;
+        statusSpan.style.color = badgeColor;
+        statusSpan.style.fontWeight = 'bold';
+        statusSpan.style.textTransform = 'uppercase';
+        statusCell.appendChild(statusSpan);
+
+        const actionCell = document.createElement('td');
+        ['approved', 'rejected'].forEach(newStatus => {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = newStatus === 'approved' ? 'btn-approve' : 'btn-reject';
+          button.textContent = newStatus === 'approved' ? 'Approve' : 'Reject';
+          button.dataset.action = 'set-status';
+          button.dataset.propertyId = String(p.id ?? '');
+          button.dataset.newStatus = newStatus;
+          actionCell.appendChild(button);
+        });
+
+        [idCell, sellerCell, locationCell, landCell, detailCell, priceCell, statusCell, actionCell].forEach(cell => row.appendChild(cell));
+        tbody.appendChild(row);
+      });
+
     }
 
     function updateLocalStatus(id, newStatus) {
