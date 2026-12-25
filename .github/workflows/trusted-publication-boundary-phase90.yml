@@ -1,0 +1,39 @@
+name: Phase 90 Synthetic Trusted Publication Boundary
+
+on:
+  push:
+    branches:
+      - security/trusted-publication-boundary-phase90
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  publication-boundary-emulator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout isolated Phase 90 branch
+        uses: actions/checkout@v4
+      - name: Set up Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Install declared dependencies
+        run: npm install --ignore-scripts
+      - name: Run synthetic trusted publication boundary suite in Firestore Emulator
+        run: npx firebase emulators:exec --only firestore "npx mocha --timeout 30000 tests/trusted-publication-boundary.phase90.test.js"
+      - name: Run full existing security regression suite
+        run: npm run test:security-ci
+      - name: Capture dependency audit
+        run: npm audit --json > phase90-npm-audit.json || true
+      - name: Upload Phase 90 evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase90-publication-boundary-evidence
+          path: |
+            phase90-npm-audit.json
+            tests/trusted-publication-boundary.phase90.test.js
+          if-no-files-found: error
+          retention-days: 14
