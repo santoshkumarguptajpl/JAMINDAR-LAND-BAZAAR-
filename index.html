@@ -2460,6 +2460,10 @@ async function setAgentApproval(uid,status) {
     return;
   }
   if (!(await requireActiveAdmin())) return;
+  const confirmText = status === "approved"
+    ? "क्या आप इस Agent को Approve करना चाहते हैं? इससे Agent Login Access सक्रिय हो सकता है।"
+    : "क्या आप इस Agent को Reject/Deactivate करना चाहते हैं? इससे Agent Login Access बंद हो जाएगा।";
+  if (!window.confirm(confirmText)) return;
   try {
     await db.collection("agents").doc(uid).update({
       status,
